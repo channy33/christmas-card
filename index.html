@@ -79,13 +79,15 @@
   .share { background: #f2c14e; color: #4a1512; }
   .open .before, body:not(.open) .after { opacity: 0; visibility: hidden; }
   .open .after { transition-delay: 1.3s; }
-  .sound { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); right: 10px; font: inherit; font-size: 20px; line-height: 1; color: #fff3d6;
-           background: rgba(110, 25, 20, .85); border: 0; border-radius: 3px; padding: 10px 13px 8px; cursor: pointer; }
+  .sound { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); right: 10px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(80, 12, 8, .6); color: #fff3d6; cursor: pointer; }
+  .sound[hidden] { display: none; }
+  .sound .off, .sound.muted .on { display: none; }
+  .sound.muted .off { display: inline; }
   .sound:focus-visible { outline: 3px solid #ffd98a; outline-offset: 2px; }
 </style>
 </head>
 <body>
-<button class="sound" id="sound" type="button" hidden></button>
+<button class="sound" id="sound" type="button" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
 <audio id="music" src="silent-night.mp3" loop preload="auto"></audio>
 <main>
   <form class="card" id="card" autocomplete="off">
@@ -136,7 +138,7 @@
     $('letter').textContent = tag.letter;
     // '찬영 드림' → '찬영님이', '김 목사님 올림' → '김 목사님이'
     const who = (tag.from || FROM).replace(/\s*(드림|올림|보냄|씀)$/, '').replace(/님$/, '');
-    $('greet').textContent = who ? who + '님이\n마음을 담은 편지를 보냈어요' : '마음을 담은 편지가 도착했어요';
+    $('greet').textContent = who ? (/이가$/.test(who) ? who : who + '님이') + '\n마음을 담은 편지를 보냈어요' : '마음을 담은 편지가 도착했어요';
     $('back').classList.toggle('photo', !!tag.photo);
     if (tag.photo) $('shot').src = tag.photo; else $('shot').removeAttribute('src');
     if (scene !== tag.scene) Art.scene($('c2'), scene = tag.scene);
@@ -145,10 +147,11 @@
   const music = $('music');
   let quiet = false; try { quiet = localStorage.getItem('card-quiet') === '1'; } catch {}
   music.volume = .7;
+  function showSound() { $('sound').classList.toggle('muted', quiet); $('sound').setAttribute('aria-label', quiet ? '음악 켜기' : '음악 끄기'); }
   function playMusic() {
     $('sound').hidden = false;
-    $('sound').textContent = quiet ? '음악 켜기' : '음악 끄기';
-    if (quiet) music.pause(); else music.play().catch(() => { quiet = true; $('sound').textContent = '음악 켜기'; });
+    showSound();
+    if (quiet) music.pause(); else music.play().catch(() => { quiet = true; showSound(); });
   }
   $('sound').addEventListener('click', () => {
     quiet = !quiet; try { localStorage.setItem('card-quiet', quiet ? '1' : '0'); } catch {}
