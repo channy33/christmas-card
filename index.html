@@ -56,7 +56,7 @@
   /* 리스 한가운데 받는 사람 */
   .label { position: absolute; left: 50%; top: 45%; width: 40%; transform: translate(-50%, -50%); text-align: center; line-height: 1.05; }
   .label b { display: block; font-weight: 400; font-size: calc(var(--w) * .095); color: #a92823; }
-  .label output { display: block; font-size: calc(var(--w) * var(--fs, .15)); overflow-wrap: anywhere; }
+  .label output { display: block; word-break: keep-all; text-wrap: balance; font-size: calc(var(--w) * var(--fs, .15)); overflow-wrap: anywhere; }
 
   .greet { position: absolute; bottom: calc(100% - var(--h) + 30px); left: 0; width: 100%; margin: 0; text-align: center; font-size: 29px; line-height: 1.2; color: #fff3d6;
            white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; transition: opacity .5s .9s, visibility 0s .9s; }
