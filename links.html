@@ -67,6 +67,7 @@
   summary { padding: 8px 0; font-size: 25px; cursor: pointer; }
   details p { margin: 0 0 8px; color: #f3d9b4; }
   #names { display: block; width: 100%; height: 116px; padding: 10px 12px; font-size: 24px; background: var(--paper); color: var(--ink); border: 0; border-radius: 3px; }
+  #who { margin-top: 12px; }
   #names::placeholder { color: #806a52; opacity: 1; }
   /* 여러 명일 때 한 명씩 고르는 창 */
   ul { list-style: none; margin: 14px 0 0; padding: 0; }
@@ -112,6 +113,7 @@
     <summary>여러 명에게 보내기</summary>
     <p>한 줄에 한 명씩 적어 주세요. 같은 그림과 글에 이름만 바뀌어요.</p>
     <textarea id="names" aria-label="받는 사람들" placeholder="김민지&#10;이준호 선생님"></textarea>
+    <div id="who" hidden><p>받는 사람 (누르면 빠져요)</p><div class="chips" id="chosen"></div></div>
   </details>
 </main>
 <dialog class="sheet" id="people" aria-labelledby="peopleTitle">
@@ -133,7 +135,7 @@
 <script src="share.js?v=3"></script>
 <script>
   const $ = id => document.getElementById(id);
-  const store = { sender: 'card-sender', to: 'card-to', letter: 'card-letter', names: 'card-names' };   // 적은 내용은 이 기기에만 남는다
+  const store = { sender: 'card-sender', to: 'card-to', letter: 'card-letter' };   // 적은 내용은 이 기기에만 남는다
   let scene = DEFAULT_SCENE, own = '', group = 0;   // 고른 그림, 직접 쓴 글(다른 글귀를 눌러 봐도 잃지 않게), 보고 있는 글귀 묶음
 
   function button(label, run) {
@@ -163,7 +165,19 @@
     if (photo) run(tagFor(to, photo));
   }
   // 받는 사람: 카드에 적은 이름과 '여러 명에게 보내기'에 적은 이름을 합친다
-  const people = () => [...new Set([$('to').value, ...$('names').value.split(/[\n,]/)].map(cleanName).filter(Boolean))];
+  const people = () => [...new Set([$('to').value, ...($('many').open ? $('names').value.split(/[\n,]/) : [])].map(cleanName).filter(Boolean))];   // 접어 둔 칸의 이름은 세지 않는다
+  function drawNames() {   // 지금 받는 사람. 누르면 빠진다
+    const all = $('many').open && $('names').value.trim() ? people() : [];
+    $('who').hidden = !all.length;
+    $('chosen').replaceChildren(...all.map(to => {
+      const b = button(to + ' ×', () => {
+        if (cleanName($('to').value) === to) $('to').value = '';
+        $('names').value = $('names').value.split(/[\n,]/).filter(n => cleanName(n) !== to).join('\n');
+        draw();
+      });
+      b.setAttribute('aria-label', to + ' 빼기'); return b;
+    }));
+  }
   const label = () => { const n = people().length; $('send').textContent = n > 1 ? `${n}명에게 공유하기` : '친구에게 공유하기'; };
   const share = to => make(to, tag => openShare(to, cleanName($('sender').value), tag));
   const sent = new Set();   // 이번에 보낸 사람
@@ -192,8 +206,12 @@
     const n = box.value.length;
     $('note').classList.remove('warn');
     $('note').textContent = n > 150 ? `편지 글 ${n}/${MAX_LETTER}자` : people().length ? '' : `받는 사람을 비워 두면 '${ANYONE}'에게 보내는 카드가 돼요.`;
-    label();
+    try { sessionStorage.setItem('card-names', $('names').value); } catch {}
+    drawNames(); label();
   }
+  // 여러 명의 이름은 이번에 보내는 동안만 기억한다. 다음에 열었을 때 예전 이름이 되살아나지 않게
+  try { localStorage.removeItem('card-names'); $('names').value = sessionStorage.getItem('card-names') || ''; } catch {}
+  $('names').addEventListener('input', draw);
   for (const k in store) {
     try { $(k).value = localStorage.getItem(store[k]) || ''; } catch {}
     if (k === 'letter' && !$(k).value) $(k).value = LETTER;
@@ -201,6 +219,7 @@
   }
   group = Math.max(0, GROUPS.findIndex(g => g[1].includes(presetOf(letter()))));
   $('many').open = !!$('names').value.trim();
+  $('many').addEventListener('toggle', draw);
   $('send').onclick = () => {
     const all = people(), box = $('people');
     if (all.length < 2) { choosing = ''; return share(all[0] || ''); }
