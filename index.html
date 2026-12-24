@@ -56,13 +56,14 @@
   .label input:focus { outline: none; border-bottom: 2px solid #a92823; }
   .named .label input, body:not(.named) .label output { display: none; }
 
-  .go { position: absolute; top: 100%; left: 50%; transform: translate(-50%, 20px); font: inherit; font-size: 25px; line-height: 1; color: #7d1f1b;
-        background: var(--paper); border: 0; border-radius: 3px; padding: 13px 26px 11px; cursor: pointer; white-space: nowrap; transition: opacity .3s, visibility .3s; }
+  .foot { position: absolute; top: 100%; left: 50%; transform: translate(-50%, 20px); display: flex; gap: 10px; }   /* 카드 아래 단추 둘: 덮였을 때와 펼쳤을 때 */
+  .go { font: inherit; font-size: 25px; line-height: 1; color: #7d1f1b;
+        background: var(--paper); border: 0; border-radius: 3px; padding: 13px 17px 11px; cursor: pointer; white-space: nowrap; transition: opacity .3s, visibility .3s; }
   .go:focus-visible { outline: 3px solid #ffd98a; outline-offset: 3px; }
   a.go { text-decoration: none; }
-  .after { position: absolute; top: 100%; left: 50%; transform: translate(-50%, 20px); display: flex; gap: 10px; }   /* 펼친 뒤의 단추 둘 */
-  .after .go { position: static; transform: none; padding: 13px 17px 11px; }
-  .open .card > .go, body:not(.open) .after .go { opacity: 0; visibility: hidden; }
+  .before { top: calc(var(--h) * 2); }   /* 편지가 길어도 덮인 카드 바로 아래에 */
+  #share { background: #fee500; color: #191600; }
+  .open .before .go, body:not(.open) .after .go { opacity: 0; visibility: hidden; }
   .open .after .go { transition-delay: 1.3s; }
   .sound { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); right: 10px; font: inherit; font-size: 20px; line-height: 1; color: #fff3d6;
            background: rgba(110, 25, 20, .85); border: 0; border-radius: 3px; padding: 10px 13px 8px; cursor: pointer; }
@@ -86,10 +87,13 @@
       </div>
       <div class="face back"><canvas id="c2"></canvas><h1 class="merry" lang="en">Merry Christmas</h1></div>
     </div>
-    <button class="go">카드 열기</button>
-    <div class="after">
+    <div class="foot before">
+      <button class="go" id="open">카드 열기</button>
+      <button class="go" id="share" type="button">카카오톡 공유하기</button>
+    </div>
+    <div class="foot after">
       <button class="go" id="fold" type="button">카드 접기</button>
-      <a class="go" href="links.html?v=8">나도 카드 보내기</a>
+      <a class="go" id="make" href="links.html?v=9">나도 카드 보내기</a>
     </div>
   </form>
 </main>
@@ -99,7 +103,7 @@
   const FROM = '찬영 드림';   // 링크에 보내는 사람이 없을 때 편지 끝에 나온다
 
   const $ = id => document.getElementById(id), body = document.body;
-  let name = '', scene = -1;
+  let name = '', scene = -1, tag;
 
   function setName(n) {
     name = n;
@@ -108,7 +112,7 @@
   }
   function fromLink() {
     body.classList.remove('open');
-    const tag = readTag(location.hash.slice(1));
+    tag = readTag(location.hash.slice(1));
     setName(tag.to);
     $('from').textContent = tag.from || FROM;
     $('letter').textContent = tag.letter;
@@ -146,6 +150,13 @@
   }
   $('fold').addEventListener('click', fold);
   $('card').addEventListener('submit', e => { e.preventDefault(); open(); });
+  $('share').addEventListener('click', () => {   // 지금 보이는 카드를 그대로 보낸다. 이름이 비었으면 받는 사람이 적는 카드
+    const to = name || cleanName($('who').value), from = tag.from || FROM;
+    const url = new URL('./#' + makeTag(to, from, tag.letter, tag.scene), location.href.split(/[?#]/)[0]).href;
+    if (typeof kakao !== 'undefined' && kakao) sendKakao(to, from, url);
+    else if (navigator.share) navigator.share({ text: (to ? to + '님, ' : '') + 'Merry Christmas! 카드가 도착했어요.', url }).catch(() => {});
+    else location.href = 'links.html?v=9';
+  });
   $('cover').addEventListener('click', e => {
     if (body.classList.contains('open')) fold();   // 그림을 눌러도 덮인다
     else if (e.target !== $('who')) open();
@@ -155,6 +166,8 @@
   Art.wrap(); Art.cover($('c1'));
 </script>
 <script src="kids.js"></script>
-<script src="snow.js?v=9"></script>
+<script src="snow.js?v=10"></script>
+<script defer src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js" integrity="sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj" crossorigin="anonymous"></script>
+<script defer src="kakao.js"></script>
 </body>
 </html>
