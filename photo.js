@@ -1,66 +1,112 @@
-/* 그림 대신 넣는 내 사진. 고르고, 자리를 맞추고, 미리 보거나 공유할 때 카카오 서버(최대 100일 보관)에 올린다.
-   새로 그려서 올리므로 찍은 장소 같은 사진 속 정보는 남지 않는다.
+/* 그림 대신 넣는 내 사진. 1~4장을 고르면 콜라주로 짜고, 칸마다 자리를 맞춰 사진 한 장으로 합친다.
+   미리 보거나 공유할 때 카카오 서버(최대 100일 보관)에 올린다. 새로 그려서 올리므로 찍은 장소 같은 사진 속 정보는 남지 않는다.
    Photo.image 카드에 넣을 모양(없으면 ''), Photo.edit() 고르기·맞추기, Photo.upload() → 링크에 담을 경로 */
 (() => {
-  const W = 920, H = 680, MAX = 2000, KEY = 'card-photo';
+  const W = 920, H = 680, GAP = 14, MAX = 2000, MOST = 4, KEY = 'card-photo';
+  // 장수마다 고를 수 있는 모양. 칸은 [왼쪽, 위, 너비, 높이] 비율
+  const h = 1 / 2, t = 1 / 3, SHAPES = {
+    1: [[[0, 0, 1, 1]]],
+    2: [[[0, 0, h, 1], [h, 0, h, 1]], [[0, 0, 1, h], [0, h, 1, h]]],
+    3: [[[0, 0, .58, 1], [.58, 0, .42, h], [.58, h, .42, h]], [[0, 0, 1, .58], [0, .58, h, .42], [h, .58, h, .42]], [[0, 0, t, 1], [t, 0, t, 1], [2 * t, 0, t, 1]]],
+    4: [[[0, 0, h, h], [h, 0, h, h], [0, h, h, h], [h, h, h, h]], [[0, 0, .6, 1], [.6, 0, .4, t], [.6, t, .4, t], [.6, 2 * t, .4, t]], [[0, 0, 1, .62], [0, .62, t, .38], [t, .62, t, .38], [2 * t, .62, t, .38]]],
+  };
   document.head.insertAdjacentHTML('beforeend', `<style>
-  .crop { width: min(94vw, 420px); max-height: 94vh; overflow: auto; border: 0; border-radius: 6px; padding: 20px 18px 18px; background: var(--paper); color: var(--ink); font: inherit; text-align: center; }
+  .crop { width: min(94vw, 420px); max-height: 96vh; overflow: auto; border: 0; border-radius: 6px; padding: 18px 18px 16px; background: var(--paper); color: var(--ink); font: inherit; text-align: center; }
   .crop::backdrop { background: rgba(50, 8, 5, .7); }
   .crop h2 { margin: 0 0 2px; font-weight: 400; font-size: 28px; line-height: 1.15; color: #a92823; }
   .crop p { margin: 0 0 10px; font-size: 20px; line-height: 1.25; color: #6d543c; }
   .crop canvas { display: block; width: 100%; height: auto; border-radius: 2px; touch-action: none; cursor: grab; }
-  .crop label { display: flex; align-items: center; gap: 12px; margin: 12px 0; font-size: 22px; }
-  .crop input[type=range] { flex: 1; height: 32px; accent-color: #a92823; }
-  .crop div { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
-  .crop button { height: 52px; padding: 2px 6px 0; font: inherit; font-size: 24px; border: 1px solid #c9ae86; border-radius: 3px; background: #fffaf0; color: var(--ink); cursor: pointer; }
+  .crop label { display: flex; align-items: center; gap: 12px; margin: 10px 0; font-size: 22px; }
+  .crop input[type=range] { flex: 1; min-width: 0; height: 32px; accent-color: #a92823; }
+  .crop div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 8px; }
+  .crop button { height: 46px; padding: 2px 6px 0; font: inherit; font-size: 22px; border: 1px solid #c9ae86; border-radius: 3px; background: #fffaf0; color: var(--ink); cursor: pointer; }
+  .crop button:disabled { opacity: .45; cursor: default; }
+  .crop div.last { grid-template-columns: 1fr 2fr; }
+  .crop .last button { height: 52px; font-size: 24px; }
   .crop .use { border-color: #f2c14e; background: #f2c14e; color: #4a1512; }
-  .crop p.about { margin: 12px 0 0; font-size: 19px; }
+  .crop p.about { margin: 10px 0 0; font-size: 19px; }
   </style>`);
   document.body.insertAdjacentHTML('beforeend', `
   <input type="file" accept="image/*" id="photoFile" hidden>
   <dialog class="crop" id="crop" aria-labelledby="cropTitle">
     <h2 id="cropTitle">사진 자리 맞추기</h2>
-    <p>손가락으로 밀어서 옮겨 보세요</p>
+    <p id="cropHelp" role="status"></p>
     <canvas id="cropView" width="${W}" height="${H}" role="img" aria-label="카드에 들어갈 사진"></canvas>
     <label>크기 <input type="range" id="zoom" min="1" max="4" step="0.01" value="1"></label>
-    <div><button type="button" id="other">다른 사진</button><button type="button" class="use" id="use">이대로 넣기</button></div>
+    <div>
+      <button type="button" id="addShot">사진 추가</button><button type="button" id="shape">모양 바꾸기</button>
+      <button type="button" id="other">이 사진 바꾸기</button><button type="button" id="dropShot">이 사진 빼기</button>
+    </div>
+    <div class="last"><button type="button" id="cropClose">닫기</button><button type="button" class="use" id="use">이대로 넣기</button></div>
     <p class="about">미리 보거나 공유하면 사진이 카카오 서버에 올라가요. 링크를 받은 사람은 볼 수 있고, 100일이 지나면 사라져요.</p>
   </dialog>`);
   const $ = id => document.getElementById(id), dialog = $('crop'), view = $('cropView'), file = $('photoFile');
-  let src = null, x = 0, y = 0, z = 1;   // 줄여 둔 원본, 옮긴 거리(보는 창 기준), 확대
+  let shots = [], now = 0, shape = 0, mode = 'new';   // 사진들 { src 줄여 둔 원본, x·y 칸 한가운데 올 곳(0~1), z 확대 }, 고른 칸, 모양, 파일을 고른 까닭
 
   const Photo = window.Photo = { image: '', path: '', onchange() {}, onerror() {} };
   const keep = () => { try { sessionStorage.setItem(KEY, JSON.stringify({ image: Photo.image, path: Photo.path })); } catch {} };   // 미리 보고 돌아와도 남게
   try { Object.assign(Photo, JSON.parse(sessionStorage.getItem(KEY)) || {}); } catch {}
 
-  function paint(canvas) {
-    const c = canvas.getContext('2d'), k = canvas.width / W, s = Math.max(W / src.width, H / src.height) * z, w = src.width * s, h = src.height * s;
-    x = Math.max((W - w) / 2, Math.min((w - W) / 2, x)); y = Math.max((H - h) / 2, Math.min((h - H) / 2, y));   // 빈 곳이 보이지 않게
-    c.setTransform(k, 0, 0, k, 0, 0); c.imageSmoothingQuality = 'high';
-    c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
-    c.drawImage(src, (W - w) / 2 + x, (H - h) / 2 + y, w, h);
-  }
-  function zoomTo(v) { v = Math.max(1, Math.min(4, v)); x *= v / z; y *= v / z; z = v; $('zoom').value = v; paint(view); }
+  const cells = () => SHAPES[shots.length][shape % SHAPES[shots.length].length].map(([x, y, w, h]) => {   // 칸 사이만 GAP 만큼 띄운다
+    const g = GAP / 2, l = x > .001 ? g : 0, u = y > .001 ? g : 0, r = x + w < .999 ? g : 0, d = y + h < .999 ? g : 0;
+    return { x: x * W + l, y: y * H + u, w: w * W - l - r, h: h * H - u - d };
+  });
+  const size = (s, c) => { const k = Math.max(c.w / s.src.width, c.h / s.src.height) * s.z; return [s.src.width * k, s.src.height * k]; };
+  const within = (v, part) => Math.max(part / 2, Math.min(1 - part / 2, v));   // 빈 곳이 보이지 않게
 
-  async function load(f) {
+  function paint(canvas) {
+    const c = canvas.getContext('2d'), k = canvas.width / W, all = cells();
+    c.setTransform(k, 0, 0, k, 0, 0); c.imageSmoothingQuality = 'high';
+    c.fillStyle = '#fbf3e2'; c.fillRect(0, 0, W, H);
+    shots.forEach((s, i) => {
+      const b = all[i], [w, h] = size(s, b);
+      s.x = within(s.x, b.w / w); s.y = within(s.y, b.h / h);
+      c.save(); c.beginPath(); c.rect(b.x, b.y, b.w, b.h); c.clip(); c.fillStyle = '#fff'; c.fill();
+      c.drawImage(s.src, b.x + b.w / 2 - s.x * w, b.y + b.h / 2 - s.y * h, w, h); c.restore();
+    });
+    if (canvas === view && shots.length > 1) { const b = all[now]; c.strokeStyle = '#f2c14e'; c.lineWidth = 10; c.strokeRect(b.x + 5, b.y + 5, b.w - 10, b.h - 10); }
+  }
+  function show(note) {
+    const n = shots.length; now = Math.min(now, n - 1);
+    $('zoom').value = shots[now].z;
+    $('addShot').disabled = n >= MOST; $('addShot').textContent = n >= MOST ? `${MOST}장까지 돼요` : '사진 추가';
+    $('shape').disabled = $('dropShot').disabled = n < 2;
+    $('cropHelp').textContent = note || (n > 1 ? '칸을 눌러 고르고, 밀어서 옮겨 보세요' : '손가락으로 밀어서 옮겨 보세요');
+    paint(view);
+    if (!dialog.open) dialog.showModal ? dialog.showModal() : dialog.setAttribute('open', '');
+  }
+  function zoomTo(v) { shots[now].z = Math.max(1, Math.min(4, v)); $('zoom').value = shots[now].z; paint(view); }
+
+  async function read(f) {
     const url = URL.createObjectURL(f), img = new Image();
     try {
       img.src = url; await img.decode();
-      const k = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight));
-      const c = document.createElement('canvas');
+      const k = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      src = c; x = 0; z = 1; y = Infinity;   // 세로 사진은 얼굴이 있을 위쪽을 먼저 보여 준다
-      const h = c.height * Math.max(W / c.width, H / c.height); y = (h - H) / 4;
-      $('zoom').value = 1; paint(view);
-      if (!dialog.open) dialog.showModal ? dialog.showModal() : dialog.setAttribute('open', '');
-    } catch { close(); Photo.onerror('이 사진은 열 수 없어요. 다른 사진을 골라 주세요.'); }
-    finally { URL.revokeObjectURL(url); }
+      return { src: c, x: .5, y: .4, z: 1 };   // 얼굴이 있을 조금 위쪽을 먼저 보여 준다
+    } catch { return null; } finally { URL.revokeObjectURL(url); }
+  }
+  async function load(files) {
+    const room = mode === 'new' ? MOST : mode === 'add' ? MOST - shots.length : 1, got = [];
+    for (const f of files.slice(0, room)) got.push(await read(f));   // 휴대폰 메모리를 아끼려고 한 장씩
+    const good = got.filter(Boolean);
+    if (!good.length) {
+      const sorry = '이 사진은 열 수 없어요. 다른 사진을 골라 주세요.';
+      return dialog.open ? show(sorry) : Photo.onerror(sorry);
+    }
+    if (mode === 'replace') shots[now] = good[0];
+    else { if (mode === 'new') { shots = []; } now = shots.length; shots.push(...good); shape = 0; }
+    show(good.length < got.length ? '열 수 없는 사진은 뺐어요' : files.length > room ? `${MOST}장까지만 넣었어요` : '');
   }
   const close = () => dialog.close ? dialog.close() : dialog.removeAttribute('open');
-  const choose = () => { file.value = ''; file.click(); };
-  file.addEventListener('change', () => { if (file.files[0]) load(file.files[0]); });
-  $('other').addEventListener('click', choose);
+  const choose = why => { mode = why; file.multiple = why !== 'replace'; file.value = ''; file.click(); };
+  file.addEventListener('change', () => { if (file.files.length) load([...file.files]); });
+  $('addShot').addEventListener('click', () => choose('add'));
+  $('other').addEventListener('click', () => choose('replace'));
+  $('dropShot').addEventListener('click', () => { shots.splice(now, 1); shape = 0; show(); });
+  $('shape').addEventListener('click', () => { shape = (shape + 1) % SHAPES[shots.length].length; show(); });
+  $('cropClose').addEventListener('click', close);
   $('zoom').addEventListener('input', () => zoomTo(+$('zoom').value));
   $('use').addEventListener('click', () => {
     const c = document.createElement('canvas'); c.width = W * 1.5; c.height = H * 1.5; paint(c);
@@ -68,19 +114,26 @@
   });
 
   const fingers = new Map();
-  view.addEventListener('pointerdown', e => { fingers.set(e.pointerId, e); view.setPointerCapture(e.pointerId); });
+  view.addEventListener('pointerdown', e => {
+    if (!fingers.size) {   // 첫 손가락이 닿은 칸을 고른다
+      const r = view.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
+      const i = cells().findIndex(b => x >= b.x - GAP && x <= b.x + b.w + GAP / 2 && y >= b.y - GAP && y <= b.y + b.h + GAP / 2);
+      if (i >= 0 && i !== now) { now = i; show(); }
+    }
+    fingers.set(e.pointerId, e); view.setPointerCapture(e.pointerId);
+  });
   view.addEventListener('pointermove', e => {
     const old = fingers.get(e.pointerId); if (!old) return;
-    const k = W / view.clientWidth, other = [...fingers.values()].find(p => p.pointerId !== e.pointerId);
+    const k = W / view.clientWidth, other = [...fingers.values()].find(p => p.pointerId !== e.pointerId), s = shots[now];
     if (other) {   // 두 손가락으로 벌리면 커진다
       const gap = p => Math.hypot(p.clientX - other.clientX, p.clientY - other.clientY);
-      if (gap(old) > 10) zoomTo(z * gap(e) / gap(old));
-    } else { x += (e.clientX - old.clientX) * k; y += (e.clientY - old.clientY) * k; paint(view); }
+      if (gap(old) > 10) zoomTo(s.z * gap(e) / gap(old));
+    } else { const [w, h] = size(s, cells()[now]); s.x -= (e.clientX - old.clientX) * k / w; s.y -= (e.clientY - old.clientY) * k / h; paint(view); }
     fingers.set(e.pointerId, e);
   });
-  for (const t of ['pointerup', 'pointercancel']) view.addEventListener(t, e => fingers.delete(e.pointerId));
+  for (const type of ['pointerup', 'pointercancel']) view.addEventListener(type, e => fingers.delete(e.pointerId));
 
-  Photo.edit = () => { if (src && Photo.image) { paint(view); dialog.showModal ? dialog.showModal() : dialog.setAttribute('open', ''); } else choose(); };
+  Photo.edit = () => { if (shots.length) show(); else choose('new'); };
   Photo.upload = async () => {
     if (Photo.path) return Photo.path;
     const image = Photo.image, blob = await (await fetch(image)).blob(), box = new DataTransfer();

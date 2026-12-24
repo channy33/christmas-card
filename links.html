@@ -34,7 +34,7 @@
   /* 내 사진 칸 */
   .slide.photo { background: var(--paper); cursor: pointer; }
   .slide.photo img, .slide.photo div { position: absolute; top: 4.5%; left: 4%; width: 92%; height: 77.3%; border-radius: 2px; object-fit: cover; }
-  .slide.photo div { display: grid; place-content: center; border: 2px dashed #c9ae86; color: #6d543c; font-size: 26px; }
+  .slide.photo div { display: grid; place-content: center; text-align: center; border: 2px dashed #c9ae86; color: #6d543c; font-size: 26px; }
   .slide.photo span { top: 84.5%; color: #a92823; font-size: calc(var(--w) * .1); }
   .own { display: block; margin: 8px auto 0; min-height: 44px; padding: 6px 18px 3px; border: 1px solid #c9ae86; border-radius: 3px; background: #fffaf0; color: #7d1f1b; }
   .turn { position: absolute; top: 50%; width: 46px; height: 46px; margin-top: -23px; padding: 0; border: 0; border-radius: 50%; background: rgba(251, 243, 226, .92); box-shadow: 0 2px 8px rgba(50, 5, 0, .35); }
@@ -121,7 +121,7 @@
 <script src="art.js?v=5"></script>
 <script src="names.js?v=7"></script>
 <script src="qr.js"></script>
-<script src="photo.js"></script>
+<script src="photo.js?v=2"></script>
 <script src="share.js?v=3"></script>
 <script>
   const $ = id => document.getElementById(id);
@@ -200,7 +200,7 @@
   });
   function drawPhoto() {
     const pic = document.createElement(Photo.image ? 'img' : 'div'), s = document.createElement('span');
-    if (Photo.image) { pic.src = Photo.image; pic.alt = '내 사진'; } else pic.textContent = '눌러서 사진 고르기';
+    if (Photo.image) { pic.src = Photo.image; pic.alt = '내 사진'; } else pic.innerText = '눌러서 사진 고르기\n(4장까지 콜라주로)';
     s.textContent = 'Merry Christmas'; s.lang = 'en'; mine.replaceChildren(pic, s);
     $('own').textContent = Photo.image && usesPhoto() ? '사진 고치기' : '사진첩에서 사진 넣기';
   }
