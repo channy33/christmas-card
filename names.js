@@ -1,9 +1,43 @@
-/* ───── 기본 편지 글: 글을 따로 고치지 않은 모든 카드에 나온다 ───── */
-const LETTER = `올 한 해 함께해 주셔서 고마웠어요.
+/* ───── 미리 써 둔 편지 글 ─────
+   첫 번째가 기본 글. 링크에는 순서 번호만 담기므로 글을 고치면 이미 보낸 카드도 함께 바뀐다.
+   순서는 바꾸지 말고, 새 글은 맨 뒤에 붙인다. */
+const PRESETS = [
+  ['기본', `올 한 해 함께해 주셔서 고마웠어요.
 우리를 위해 오신 예수님의 사랑이
 오늘 마음 가득 머물기를 기도할게요.
 따뜻한 성탄 보내시고,
-새해에도 기쁜 얼굴로 만나요.`;
+새해에도 기쁜 얼굴로 만나요.`],
+  ['친구에게', `올해도 네가 있어서 참 든든했어.
+함께 웃고 기도해 준 시간 고마워.
+예수님 사랑 안에서
+따뜻한 성탄 보내고,
+새해에도 자주 보자!`],
+  ['부모님께', `늘 기도와 사랑으로
+품어 주셔서 감사해요.
+기쁜 성탄에 예수님의 평안이 함께하고,
+새해에도 건강하시기를 기도할게요.
+사랑해요.`],
+  ['교회 어른께', `올 한 해 기도와 사랑으로
+이끌어 주셔서 감사합니다.
+기쁨으로 오신 예수님의 은혜가
+가정에 가득하시기를 기도합니다.
+복된 성탄과 새해 맞으세요.`],
+  ['교회가 처음인 분께', `크리스마스는 예수님이
+우리를 사랑해서 오신 날이에요.
+그 사랑이 오늘
+따뜻하게 닿기를 바라요.
+언젠가 함께 예배드리면 좋겠어요.`],
+  ['성경 말씀', `오늘 다윗의 동네에
+너희를 위하여 구주가 나셨으니
+곧 그리스도 주시니라
+(누가복음 2:11)
+
+이 기쁜 소식이 마음에 머물기를 바라요.`],
+  ['짧게', `예수님의 사랑으로
+따뜻하고 기쁜 성탄 보내세요.`],
+];
+const LETTER = PRESETS[0][1];
+const presetOf = t => PRESETS.findIndex(p => p[1] === t);
 
 /* 이름 ↔ 링크 꼬리표. 한 글자를 네 자리로 바꿔 # 뒤에 붙인다 (# 뒤는 서버로 전송되지 않는다). */
 const MAX_NAME = 20;
@@ -38,7 +72,15 @@ function tagToLetter(t) {
   } catch { return ''; }
 }
 
-/* 꼬리표는 "받는사람-보내는사람-편지글". 받는 사람을 비우면 0 (받는 사람이 직접 적는 카드).
-   보내는 사람이 없으면 원래 카드, 편지 글이 없으면 기본 글. */
-const makeTag = (to, from, letter = '') => (nameToTag(to) || '0') + '-' + nameToTag(from) + (letter && letter !== LETTER ? '-' + letterToTag(letter) : '');
-const readTag = t => { const [to, from = '', ...rest] = t.split('-'); return { to: tagToName(to), from: tagToName(from), letter: tagToLetter(rest.join('-')) }; };
+/* 꼬리표는 "v그림글귀-받는사람-보내는사람-직접쓴글". 그림과 미리 써 둔 글귀는 순서 번호 한 자리씩.
+   받는 사람을 비우면 0 (받는 사람이 직접 적는 카드), 보내는 사람이 없으면 원래 카드.
+   맨 앞의 v.. 가 없는 예전 링크도 계속 읽는다 (첫 그림, 기본 글). */
+function makeTag(to, from, letter = LETTER, scene = 0) {
+  const p = presetOf(letter);
+  return `v${scene}${Math.max(p, 0)}-${nameToTag(to) || '0'}-${nameToTag(from)}` + (p < 0 ? '-' + letterToTag(letter) : '');
+}
+function readTag(t) {
+  const v = /^v(\d)(\d)-/.exec(t) || ['', 0, 0];
+  const [to, from = '', ...rest] = t.slice(v[0].length).split('-');
+  return { to: tagToName(to), from: tagToName(from), scene: +v[1], letter: tagToLetter(rest.join('-')) || (PRESETS[+v[2]] || PRESETS[0])[1] };
+}

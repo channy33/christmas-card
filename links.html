@@ -24,6 +24,20 @@
   li a { flex: 1; min-width: 0; color: inherit; overflow-wrap: anywhere; }
   button { font: inherit; border: 1px solid #a92823; border-radius: 4px; padding: 7px 13px; background: none; color: #a92823; cursor: pointer; white-space: nowrap; }
   button.main { background: #a92823; color: #fff; }
+  h2 { font: inherit; font-weight: 700; margin: 0 0 6px; }
+  /* 그림 슬라이드: 옆 그림이 살짝 보여 넘길 수 있다는 걸 알린다 */
+  .slides { display: flex; gap: 10px; margin: 0 -20px; padding: 4px 10% 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .slides::-webkit-scrollbar { display: none; }
+  .slide { flex: 0 0 100%; position: relative; aspect-ratio: 1000 / 880; scroll-snap-align: center; container-type: inline-size; background: #fbf3e2; border-radius: 3px;
+           box-shadow: 0 3px 10px rgba(80, 40, 10, .35); opacity: .55; transition: opacity .25s; overflow: hidden; }
+  .slide[aria-current] { opacity: 1; }
+  .slide canvas { display: block; width: 100%; height: 100%; }
+  .slide span { position: absolute; top: 12%; width: 100%; text-align: center; color: #fff3d6; font: 400 40px/1 "Nanum Pen Script", cursive; font-size: 13.5cqw; }
+  .turn { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 20px; }
+  .turn output { text-align: center; }
+  .turn button:disabled { opacity: .35; cursor: default; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 10px; }
+  .chips button[aria-pressed=true] { background: #a92823; color: #fff; }
   :focus-visible { outline: 3px solid #e0a13c; outline-offset: 2px; }
   #hint { margin: 0; padding-top: 12px; border-top: 1px solid #e2d2b4; }
 </style>
@@ -31,6 +45,9 @@
 <body>
 <main>
 <h1>크리스마스 카드 보내기</h1>
+<h2>카드 그림</h2>
+<div class="slides" id="slides"></div>
+<div class="turn"><button id="prev">이전</button><output id="scene"></output><button id="next">다음</button></div>
 <label for="sender">보내는 사람</label>
 <input id="sender" maxlength="20" placeholder="예: 민지 드림" autocomplete="off">
 <small>편지 끝에 적은 그대로 나와요.</small>
@@ -38,14 +55,17 @@
 <textarea id="names" placeholder="김민지&#10;이준호 집사님"></textarea>
 <small>한 줄에 한 명씩 적으면 한 명마다 카드가 생겨요. 적은 내용은 이 기기에만 저장돼요.</small>
 <label for="letter">편지 글</label>
+<div class="chips" id="chips"></div>
 <textarea id="letter" maxlength="200"></textarea>
-<small><span id="count"></span> 다 지우면 원래 글로 나가요.</small>
+<small><span id="count"></span> 고른 글도 고칠 수 있어요. 비워 두면 기본 글로 나가요.</small>
 <p id="hint">보내는 사람을 적으면 여기에 카드가 나와요.</p>
 <ul id="list"></ul>
 </main>
-<script src="names.js?v=3"></script>
+<script src="art.js?v=4"></script>
+<script src="names.js?v=4"></script>
 <script>
   const $ = id => document.getElementById(id), store = { sender: 'card-sender', names: 'card-names', letter: 'card-letter' };
+  let scene = 0, own = '';   // 고른 그림, 직접 쓴 글(다른 글귀를 눌러 봐도 잃지 않게)
   const text = n => (n ? n + '님, ' : '') + '메리 크리스마스! 카드가 도착했어요.';
   function button(label, cls, run) {
     const b = document.createElement('button'); b.textContent = label; b.className = cls;
@@ -53,7 +73,7 @@
     return b;
   }
   function row(to, from, letter) {
-    const url = new URL('./#' + makeTag(to, from, letter), location.href).href;
+    const url = new URL('./#' + makeTag(to, from, letter || LETTER, scene), location.href).href;
     const li = document.createElement('li'), a = document.createElement('a');
     a.href = url; a.target = '_blank'; a.textContent = to ? 'TO. ' + to : '받는 사람이 이름을 적는 카드';
     li.append(a, button('복사', '', async b => { await navigator.clipboard.writeText(text(to) + '\n' + url); b.textContent = '복사됨'; }));
@@ -65,13 +85,41 @@
     const from = cleanName($('sender').value), names = [...new Set($('names').value.split(/[\n,]/).map(cleanName).filter(Boolean))];
     const letter = cleanLetter($('letter').value);
     $('count').textContent = `${$('letter').value.length}/${MAX_LETTER}자.`;
+    const picked = presetOf(letter);
+    if (picked < 0 && letter) own = $('letter').value;
+    [...$('chips').children].forEach((b, i) => b.setAttribute('aria-pressed', (picked < 0 ? PRESETS.length : picked) === i));
     $('hint').hidden = !!from;   // 보내는 사람 없이 만들면 원래 카드의 이름으로 나가므로 막는다
     $('list').replaceChildren(...(from ? [...names, ''].map(n => row(n, from, letter)) : []));
   }
   for (const k in store) { try { $(k).value = localStorage.getItem(store[k]) || ''; } catch {}
     if (k === 'letter' && !$(k).value) $(k).value = LETTER;
     $(k).addEventListener('input', draw); }
-  draw();
+  [...PRESETS.map(p => p[0]), '직접 쓰기'].forEach((label, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+    b.onclick = () => { $('letter').value = PRESETS[i] ? PRESETS[i][1] : own; draw(); if (!PRESETS[i]) $('letter').focus(); };
+    $('chips').append(b);
+  });
+
+  const slides = $('slides'), count = Art.sceneNames.length;
+  Art.sceneNames.forEach((label, i) => {
+    const d = document.createElement('div'), c = document.createElement('canvas'), s = document.createElement('span');
+    d.className = 'slide'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', label); s.textContent = '메리 크리스마스';
+    d.append(c, s); d.onclick = () => go(i); slides.append(d); Art.scene(c, i);
+  });
+  const step = () => slides.children[1].offsetLeft - slides.children[0].offsetLeft;
+  const go = (i, behavior = 'smooth') => slides.scrollTo({ left: i * step(), behavior });
+  function pick(i) {
+    scene = i;
+    [...slides.children].forEach((d, k) => k === i ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current'));
+    $('scene').textContent = `${Art.sceneNames[i]} (${i + 1}/${count})`;
+    $('prev').disabled = i === 0; $('next').disabled = i === count - 1;
+    try { localStorage.setItem('card-scene', i); } catch {}
+    draw();
+  }
+  slides.addEventListener('scroll', () => { const i = Math.max(0, Math.min(count - 1, Math.round(slides.scrollLeft / step()))); if (i !== scene) pick(i); }, { passive: true });
+  $('prev').onclick = () => go(scene - 1); $('next').onclick = () => go(scene + 1);
+  let saved = 0; try { saved = +localStorage.getItem('card-scene') || 0; } catch {}
+  pick(Math.min(saved, count - 1)); go(scene, 'instant');
 </script>
 </body>
 </html>

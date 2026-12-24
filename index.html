@@ -78,16 +78,16 @@
       <div class="face back"><canvas id="c2"></canvas><h1 class="merry">메리 크리스마스</h1></div>
     </div>
     <button class="go">카드 열기</button>
-    <a class="go" href="links.html?v=3">나도 카드 보내기</a>
+    <a class="go" href="links.html?v=4">나도 카드 보내기</a>
   </form>
 </main>
-<script src="names.js?v=3"></script>
-<script src="art.js"></script>
+<script src="names.js?v=4"></script>
+<script src="art.js?v=4"></script>
 <script>
   const FROM = '찬영 드림';   // 링크에 보내는 사람이 없을 때 편지 끝에 나온다
 
   const $ = id => document.getElementById(id), body = document.body;
-  let name = '';
+  let name = '', scene = -1;
 
   function setName(n) {
     name = n;
@@ -99,7 +99,8 @@
     const tag = readTag(location.hash.slice(1));
     setName(tag.to);
     $('from').textContent = tag.from || FROM;
-    $('letter').textContent = tag.letter || LETTER;
+    $('letter').textContent = tag.letter;
+    if (scene !== tag.scene) Art.scene($('c2'), scene = tag.scene);
     body.classList.toggle('named', !!name);
     $('who').value = '';
   }
@@ -117,7 +118,7 @@
   });
   addEventListener('hashchange', fromLink);
   fromLink();
-  Art.wrap(); Art.cover($('c1')); Art.scene($('c2'));
+  Art.wrap(); Art.cover($('c1'));
 </script>
 </body>
 </html>
