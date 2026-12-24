@@ -10,6 +10,7 @@
 <meta property="og:image" content="https://channy33.github.io/christmas-card/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#a0302a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,7 +20,7 @@
   /* 바닥의 아이들까지 한 화면에 들도록, 글이 읽기 좋은 범위(84vw) 안에서 카드를 줄인다 */
   @supports (height: 100svh) { :root { --w: min(92vw, 430px, max(84vw, (100svh - 220px) / 1.76)); } }
   * { box-sizing: border-box; }
-  html { background: #a0302a; }
+  html { background: #a0302a; color-scheme: only light; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* 휴대폰의 다크 모드·글자 자동 확대가 카드를 바꾸지 않게 */
   body { position: relative; margin: 0; font-family: "Nanum Pen Script", "Gaegu", cursive; color: var(--ink); overflow-x: hidden; }
   main { min-height: 100vh; min-height: 100svh; display: grid; place-content: center; padding: 56px 0 162px; }
 
@@ -145,6 +146,6 @@
   Art.wrap(); Art.cover($('c1'));
 </script>
 <script src="kids.js"></script>
-<script src="snow.js?v=5"></script>
+<script src="snow.js?v=6"></script>
 </body>
 </html>

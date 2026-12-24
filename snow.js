@@ -1,25 +1,30 @@
 /* 내리는 눈. 카드 윗면·단추·페이지 바닥에 닿은 눈송이가 그 자리에 쌓이고, 카드를 여닫으면 털려 나간다.
-   카드 뒤로 내리므로 편지 글을 가리지 않는다. */
+   카드 뒤로 내리므로 편지 글을 가리지 않는다.
+   화면이 아니라 페이지에 붙인 그림이라, 휴대폰에서 화면을 내리거나 주소창이 접혀도 카드와 어긋나지 않는다. */
 (() => {
   const STEP = 4, SNOW = '#fffaf0';
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;   // 움직임을 줄인 기기에는 쌓인 모습만
   const cv = document.createElement('canvas'), c = cv.getContext('2d');
   cv.setAttribute('aria-hidden', 'true');
-  cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none';
+  cv.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;z-index:4;pointer-events:none';
   document.body.append(cv);
 
   const card = document.getElementById('card'), isOpen = () => document.body.classList.contains('open');
   const rnd = (a, b) => a + Math.random() * (b - a);
-  let W = 0, H = 0, flakes = [], moving = 0, wasOpen = isOpen(), last = 0;
+  let W = 0, H = 0, D = 0, view = 0, flakes = [], moving = 0, wasOpen = isOpen(), last = 0;
 
-  // 눈이 쌓이는 자리: box()는 화면 좌표 {x, y, w}
+  // 눈이 쌓이는 자리: box()는 페이지 좌표 {x, y, w}
+  const rect = el => {
+    const r = el.getBoundingClientRect(), o = cv.getBoundingClientRect();
+    return { left: r.left - o.left, top: r.top - o.top, bottom: r.bottom - o.top, width: r.width };
+  };
   const place = (max, box) => ({ max, box, h: [], cap: [] });
-  const cardTop = place(17, () => { const r = card.getBoundingClientRect(); return { x: r.left, y: isOpen() ? r.top : r.top + r.width * .88, w: r.width, bottom: r.bottom }; });
-  const button = place(8, () => { const r = card.querySelector(isOpen() ? 'a.go' : 'button.go').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width }; });
+  const cardTop = place(17, () => { const r = rect(card); return { x: r.left, y: isOpen() ? r.top : r.top + r.width * .88, w: r.width, bottom: r.bottom }; });
+  const button = place(8, () => { const r = rect(card.querySelector(isOpen() ? 'a.go' : 'button.go')); return { x: r.left, y: r.top, w: r.width }; });
   let sink = isOpen() ? 1 : 0;   // 닫힌 카드에서는 눈밭이 화면 바닥에 보이고, 열면 페이지 끝으로 내려간다
   const ground = place(26, () => {
-    const end = document.documentElement.scrollHeight - scrollY, near = Math.min(end, H);
-    return { x: 0, y: near + (end - near) * sink, w: W, floor: true };
+    const near = Math.min(view, H);
+    return { x: 0, y: near + (H - near) * sink, w: W, floor: true };
   });
   const places = [cardTop, button, ground];
 
@@ -55,9 +60,10 @@
   const flake = y => ({ x: rnd(-20, W + 20), y, r: rnd(1.3, 3.8), vx: 0, vy: 0, s: rnd(32, 78), t: rnd(0, 6), back: Math.random() < .5 });   // back: 카드 뒤로 지나가 바닥까지 가는 눈
 
   function size() {
-    const d = Math.min(2, devicePixelRatio || 1), w = innerWidth;
-    if (w !== W && !still) flakes = [];
-    W = w; H = innerHeight; cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0);
+    const d = Math.min(3, devicePixelRatio || 1), w = document.body.clientWidth, h = document.body.offsetHeight;
+    if (w === W && h === H && d === D) return;
+    if (w !== W) { view = innerHeight; if (!still) flakes = []; }   // 주소창이 접혀 높이만 바뀔 때는 눈밭을 옮기지 않는다
+    W = w; H = h; D = d; cv.width = Math.round(W * d); cv.height = Math.round(H * d); c.setTransform(d, 0, 0, d, 0, 0);
     const n = still ? 0 : Math.min(150, Math.round(W * H / 4200));
     while (flakes.length < n) flakes.push(flake(rnd(-H * .4, H)));
   }
@@ -77,6 +83,7 @@
 
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+    size();
     if (isOpen() !== wasOpen) { shake(cardTop); shake(button); wasOpen = isOpen(); moving = still ? 0 : 1.6; }
     moving = Math.max(0, moving - dt);
     sink += ((isOpen() ? 1 : 0) - sink) * (still ? 1 : Math.min(1, dt * 3));
@@ -101,10 +108,9 @@
     c.globalAlpha = 1;
     if (!moving) { drift(cardTop); drift(button); }
     story += still ? 0 : dt;   // 표지에서부터 내내 눈사람을 만든다
-    if (ground.y - 90 < H) { Kids.draw(c, story, W, level); c.fillStyle = SNOW; }
+    Kids.draw(c, story, W, level); c.fillStyle = SNOW;
     drift(ground);
     requestAnimationFrame(frame);
   }
-  addEventListener('resize', size);
   size(); requestAnimationFrame(frame);
 })();
