@@ -88,7 +88,7 @@
     moving = Math.max(0, moving - dt);
     sink += ((isOpen() ? 1 : 0) - sink) * (still ? 1 : Math.min(1, dt * 3));
     for (const p of places) { const b = p.box(); Object.assign(p, b); fit(p, b.w, b.floor); }
-    c.clearRect(0, 0, W, H); c.fillStyle = SNOW;
+    c.clearRect(0, 0, W + 2, H + 2); c.fillStyle = SNOW;
 
     flakes = flakes.filter(f => {
       const y0 = f.y;
