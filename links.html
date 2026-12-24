@@ -2,136 +2,193 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
+<meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#a0302a">
 <title>크리스마스 카드 보내기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap">
 <style>
+  :root { --w: min(92vw, 430px); --ink: #3b2a20; --paper: #fbf3e2; }
   * { box-sizing: border-box; }
-  html { background: #a0302a; }
-  body { margin: 0; padding: 20px 14px 40px; color: #3b2a20; font: 16px/1.55 "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; }
-  main { max-width: 520px; margin: 0 auto; padding: 24px 20px 26px; background: #fbf3e2; border-radius: 3px; box-shadow: 0 14px 30px rgba(50, 5, 0, .4); }
-  h1 { font: 400 36px/1.1 "Nanum Pen Script", cursive; color: #a92823; margin: 0 0 18px; }
-  label { display: block; font-weight: 700; margin: 0 0 6px; }
-  small { display: block; font-size: 14px; color: #6d543c; margin: 5px 0 18px; }
-  input, textarea { display: block; width: 100%; font: inherit; color: inherit; padding: 11px 12px; border: 1px solid #a98a64; border-radius: 4px; background: #fffdf7; }
-  textarea { height: 100px; }
-  #letter { height: 156px; }
-  input::placeholder, textarea::placeholder { color: #7d6a55; }
-  ul { list-style: none; margin: 0; padding: 0; }
-  li { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid #e2d2b4; }
-  li a { flex: 1; min-width: 0; color: inherit; overflow-wrap: anywhere; }
-  button { font: inherit; border: 1px solid #a92823; border-radius: 4px; padding: 7px 13px; background: none; color: #a92823; cursor: pointer; white-space: nowrap; }
-  button.main { background: #a92823; color: #fff; }
-  button.kakao { background: #fee500; border-color: #fee500; color: #191600; }
-  h2 { font: inherit; font-weight: 700; margin: 0 0 6px; }
-  /* 그림 슬라이드: 옆 그림이 살짝 보여 넘길 수 있다는 걸 알린다 */
-  .slides { display: flex; gap: 10px; margin: 0 -20px; padding: 4px 10% 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  [hidden] { display: none !important; }
+  html { background: #a0302a; color-scheme: only light; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { margin: 0; font-family: "Nanum Pen Script", "Gaegu", cursive; font-size: 23px; line-height: 1.3; color: var(--ink); word-break: keep-all; }
+  main { width: var(--w); margin: 0 auto; padding: 26px 0 116px; }
+  h1 { margin: 0; font-weight: 400; font-size: 36px; line-height: 1.1; text-align: center; color: #fff3d6; }
+  .lead { margin: 4px 0 18px; text-align: center; color: #f3d9b4; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid #ffd98a; outline-offset: 2px; }
+
+  /* 펼친 카드 모양 그대로: 위는 넘겨 고르는 그림, 아래는 바로 적는 편지 */
+  .card { background: var(--paper); border-radius: 3px; box-shadow: 0 14px 30px rgba(50, 5, 0, .4); }
+  .picture { position: relative; box-shadow: 0 6px 14px -4px rgba(50, 5, 0, .35); border-radius: 3px; }
+  .slides { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 3px; }
   .slides::-webkit-scrollbar { display: none; }
-  .slide { flex: 0 0 100%; position: relative; aspect-ratio: 1000 / 880; scroll-snap-align: center; container-type: inline-size; background: #fbf3e2; border-radius: 3px;
-           box-shadow: 0 3px 10px rgba(80, 40, 10, .35); opacity: .55; transition: opacity .25s; overflow: hidden; }
-  .slide[aria-current] { opacity: 1; }
+  .slide { flex: 0 0 100%; position: relative; aspect-ratio: 1000 / 880; scroll-snap-align: center; scroll-snap-stop: always; }
   .slide canvas { display: block; width: 100%; height: 100%; }
-  .slide span { position: absolute; top: 12%; width: 100%; text-align: center; color: #fff3d6; font: 400 40px/1 "Nanum Pen Script", cursive; font-size: 12.5cqw; }
-  .turn { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 20px; }
-  .turn output { text-align: center; }
-  .turn button:disabled { opacity: .35; cursor: default; }
-  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 10px; }
-  .chips span { flex: 0 0 100%; font-size: 14px; color: #6d543c; margin-bottom: -3px; }
-  .chips button[aria-pressed=true] { background: #a92823; color: #fff; }
-  :focus-visible { outline: 3px solid #e0a13c; outline-offset: 2px; }
-  #hint { margin: 0; padding-top: 12px; border-top: 1px solid #e2d2b4; }
+  .slide span { position: absolute; top: 12%; width: 100%; text-align: center; color: #fff3d6; font-size: calc(var(--w) * .125); line-height: 1; }
+  .turn { position: absolute; top: 50%; width: 46px; height: 46px; margin-top: -23px; padding: 0; border: 0; border-radius: 50%; background: rgba(251, 243, 226, .92); box-shadow: 0 2px 8px rgba(50, 5, 0, .35); }
+  .turn svg { display: block; margin: auto; }
+  .turn:disabled { visibility: hidden; }
+  #prev { left: 8px; } #next { right: 8px; }
+  .which { margin: 0; padding: 12px 0 0; text-align: center; font-size: 20px; color: #7a5f45; }
+
+  .paper { padding: 10px 24px 22px; }
+  .paper input, .paper textarea { display: block; width: 100%; background: none; border: 2px dashed transparent; border-bottom-color: #c9ae86; border-radius: 0; padding: 4px 4px 2px; }
+  .paper input:focus, .paper textarea:focus { outline: none; border-color: #a92823; background: #fffaf0; }
+  .paper ::placeholder { color: #806a52; opacity: 1; }
+  .to { display: flex; align-items: baseline; gap: 8px; font-size: 31px; line-height: 1.1; color: #a92823; }
+  .to input { flex: 1; min-width: 0; }
+  .paper textarea { margin: 14px 0 10px; font-size: 24px; line-height: 1.34; border-color: #dcc7a1; resize: none; overflow: hidden; min-height: 150px; }
+  .from { width: 62% !important; margin-left: auto; font-size: 25px; text-align: right; }
+  .note { margin: 8px 0 0; font-size: 20px; color: #7a5f45; }
+  .note.warn { color: #a92823; }
+
+  h2 { margin: 26px 0 8px; font-weight: 400; font-size: 27px; line-height: 1.2; color: #fff3d6; }
+  .tabs { display: flex; gap: 18px; margin: 0 0 10px; }
+  .tabs button { padding: 6px 0 3px; border: 0; border-bottom: 2px solid transparent; background: none; color: #f3d9b4; }
+  .tabs button[aria-pressed=true] { color: #fff3d6; border-color: #f2c14e; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips button { min-height: 44px; padding: 5px 15px 2px; border: 0; border-radius: 3px; background: rgba(110, 25, 20, .8); color: #fff3d6; }
+  .chips button[aria-pressed=true] { background: var(--paper); color: #a92823; }
+
+  details { margin: 28px 0 0; color: #fff3d6; }
+  summary { padding: 8px 0; font-size: 25px; cursor: pointer; }
+  details p { margin: 0 0 8px; color: #f3d9b4; }
+  #names { display: block; width: 100%; height: 116px; padding: 10px 12px; font-size: 24px; background: var(--paper); color: var(--ink); border: 0; border-radius: 3px; }
+  #names::placeholder { color: #806a52; opacity: 1; }
+  ul { list-style: none; margin: 10px 0 0; padding: 0; }
+  li { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; padding: 6px 6px 6px 14px; background: var(--paper); color: var(--ink); border-radius: 3px; }
+  li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+  /* 어디까지 내려가도 보이는 보내기 줄 */
+  .bar { position: fixed; z-index: 2; left: 0; right: 0; bottom: 0; padding: 12px 0 max(12px, env(safe-area-inset-bottom)); background: #8b2621; box-shadow: 0 -4px 14px rgba(50, 5, 0, .3); }
+  .bar div { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; width: var(--w); margin: 0 auto; }
+  .bar button, li button { height: 52px; padding: 2px 12px 0; border: 0; border-radius: 3px; font-size: 25px; line-height: 1; background: var(--paper); color: #7d1f1b; white-space: nowrap; }
+  .bar .send, li button { background: #f2c14e; color: #4a1512; }
+  li button { height: 44px; font-size: 23px; }
+  @media (max-height: 460px) { .bar { position: static; } main { padding-bottom: 30px; } }   /* 키보드가 올라오면 적는 칸을 가리지 않게 */
 </style>
 </head>
 <body>
 <main>
-<h1>크리스마스 카드 보내기</h1>
-<h2>카드 그림</h2>
-<div class="slides" id="slides"></div>
-<div class="turn"><button id="prev">이전</button><output id="scene"></output><button id="next">다음</button></div>
-<label for="sender">보내는 사람</label>
-<input id="sender" maxlength="20" placeholder="예: 민지 드림" autocomplete="off">
-<small>편지 끝에 적은 그대로 나와요.</small>
-<label for="names">받는 사람</label>
-<textarea id="names" placeholder="김민지&#10;이준호 선생님"></textarea>
-<small>한 줄에 한 명씩 적으면 한 명마다 카드가 생겨요. 적은 내용은 이 기기에만 저장돼요.</small>
-<label for="letter">편지 글</label>
-<div id="chips"></div>
-<textarea id="letter" maxlength="200"></textarea>
-<small><span id="count"></span> 고른 글도 고칠 수 있어요. 비워 두면 기본 글로 나가요.</small>
-<p id="hint">보내는 사람을 적으면 여기에 카드가 나와요.</p>
-<ul id="list"></ul>
+  <h1>나만의 카드 만들기</h1>
+  <p class="lead">그림을 고르고, 카드에 바로 적어 보세요</p>
+
+  <section class="card" aria-label="카드">
+    <div class="picture">
+      <div class="slides" id="slides"></div>
+      <button class="turn" id="prev" type="button" aria-label="이전 그림"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#7d1f1b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 6 10l7 7"/></svg></button>
+      <button class="turn" id="next" type="button" aria-label="다음 그림"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#7d1f1b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m7 3 7 7-7 7"/></svg></button>
+    </div>
+    <p class="which" id="scene" role="status"></p>
+    <div class="paper">
+      <label class="to">TO. <input id="to" maxlength="20" placeholder="받는 사람" autocomplete="off" enterkeyhint="done"></label>
+      <textarea id="letter" maxlength="200" aria-label="편지 글" placeholder="비워 두면 기본 글이 나가요"></textarea>
+      <input class="from" id="sender" maxlength="20" placeholder="보내는 사람" aria-label="보내는 사람" autocomplete="off" enterkeyhint="done">
+      <p class="note" id="note" role="status"></p>
+    </div>
+  </section>
+
+  <h2 id="pickTitle">어떤 글을 담을까요?</h2>
+  <div class="tabs" id="tabs"></div>
+  <div class="chips" id="chips"></div>
+
+  <details id="many">
+    <summary>여러 명에게 보내기</summary>
+    <p>한 줄에 한 명씩 적으면 같은 그림과 글로 한 명마다 카드가 생겨요.</p>
+    <textarea id="names" aria-label="받는 사람들" placeholder="김민지&#10;이준호 선생님"></textarea>
+    <ul id="list"></ul>
+  </details>
 </main>
-<script src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js" integrity="sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj" crossorigin="anonymous"></script>
-<script src="kakao.js"></script>
+<div class="bar"><div>
+  <button id="preview" type="button">미리 보기</button>
+  <button class="send" id="send" type="button">친구에게 공유하기</button>
+</div></div>
+<script defer src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js" integrity="sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj" crossorigin="anonymous"></script>
+<script defer src="kakao.js?v=2"></script>
 <script src="art.js?v=5"></script>
 <script src="names.js?v=5"></script>
+<script src="qr.js"></script>
+<script src="share.js"></script>
 <script>
-  const $ = id => document.getElementById(id), store = { sender: 'card-sender', names: 'card-names', letter: 'card-letter' };
-  let scene = DEFAULT_SCENE, own = '';   // 고른 그림, 직접 쓴 글(다른 글귀를 눌러 봐도 잃지 않게)
-  const text = n => (n ? n + '님, ' : '') + 'Merry Christmas! 카드가 도착했어요.';
-  function button(label, cls, run) {
-    const b = document.createElement('button'); b.textContent = label; b.className = cls;
-    b.onclick = async () => { try { await run(b); } catch (e) { if (e.name !== 'AbortError') b.textContent = '실패했어요'; } };
-    return b;
+  const $ = id => document.getElementById(id);
+  const store = { sender: 'card-sender', to: 'card-to', letter: 'card-letter', names: 'card-names' };   // 적은 내용은 이 기기에만 남는다
+  let scene = DEFAULT_SCENE, own = '', group = 0;   // 고른 그림, 직접 쓴 글(다른 글귀를 눌러 봐도 잃지 않게), 보고 있는 글귀 묶음
+
+  function button(label, run) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = run; return b;
   }
-  function row(to, from, letter) {
-    const url = new URL('./#' + makeTag(to, from, letter || LETTER, scene), location.href).href;
-    const li = document.createElement('li'), a = document.createElement('a');
-    a.href = url; a.target = '_blank'; a.textContent = to ? 'TO. ' + to : '받는 사람이 이름을 적는 카드';
-    li.append(a, button('복사', '', async b => { await navigator.clipboard.writeText(text(to) + '\n' + url); b.textContent = '복사됨'; }));
-    if (kakao) a.after(button('카카오톡', 'kakao', () => sendKakao(to, from, url)));
-    else if (navigator.share) li.append(button('보내기', 'main', async b => { await navigator.share({ text: text(to), url }); b.textContent = '보냄'; }));
-    return li;
+  const letter = () => cleanLetter($('letter').value) || LETTER;
+  const tagFor = to => makeTag(to, cleanName($('sender').value), letter(), scene);
+
+  function ready() {   // 보내는 사람 없이 만들면 원래 카드의 이름으로 나가므로 먼저 적게 한다
+    if (cleanName($('sender').value)) return true;
+    $('note').textContent = '보내는 사람 이름을 적어 주세요.'; $('note').classList.add('warn');
+    $('sender').focus(); return false;
   }
+  const share = to => { if (ready()) openShare(to, cleanName($('sender').value), tagFor(to)); };
+
   function draw() {
-    for (const k in store) try { localStorage.setItem(store[k], k === 'letter' && cleanLetter($(k).value) === LETTER ? '' : $(k).value); } catch {}
-    const from = cleanName($('sender').value), names = [...new Set($('names').value.split(/[\n,]/).map(cleanName).filter(Boolean))];
-    const letter = cleanLetter($('letter').value);
-    $('count').textContent = `${$('letter').value.length}/${MAX_LETTER}자.`;
-    const picked = presetOf(letter);
-    if (picked < 0 && letter) own = $('letter').value;
-    $('chips').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.value === picked));
-    $('hint').hidden = !!from;   // 보내는 사람 없이 만들면 원래 카드의 이름으로 나가므로 막는다
-    $('list').replaceChildren(...(from ? [...names, ''].map(n => row(n, from, letter)) : []));
+    for (const k in store) try { localStorage.setItem(store[k], k === 'letter' && letter() === LETTER ? '' : $(k).value); } catch {}
+    const picked = presetOf(letter()), box = $('letter');
+    if (picked < 0) own = box.value;
+    box.style.height = 'auto'; box.style.height = box.scrollHeight + 4 + 'px';
+
+    $('tabs').replaceChildren(...GROUPS.map(([title], i) => {
+      const b = button(title, () => { group = i; draw(); }); b.setAttribute('aria-pressed', i === group); return b;
+    }));
+    const write = text => () => { box.value = text; draw(); };
+    const chips = GROUPS[group][1].map(i => { const b = button(PRESETS[i][0], write(PRESETS[i][1])); b.setAttribute('aria-pressed', i === picked); return b; });
+    if (own) { const b = button('내가 쓴 글', write(own)); b.setAttribute('aria-pressed', picked < 0); chips.push(b); }
+    $('chips').replaceChildren(...chips);
+
+    const n = box.value.length;
+    $('note').classList.remove('warn');
+    $('note').textContent = n > 150 ? `편지 글 ${n}/${MAX_LETTER}자` : $('to').value.trim() ? '' : '받는 사람을 비워 두면 받은 분이 직접 적어요.';
+    const names = [...new Set($('names').value.split(/[\n,]/).map(cleanName).filter(Boolean))];
+    $('list').replaceChildren(...names.map(to => {
+      const li = document.createElement('li'), s = document.createElement('span');
+      s.textContent = 'TO. ' + to; li.append(s, button('공유하기', () => share(to))); return li;
+    }));
   }
-  for (const k in store) { try { $(k).value = localStorage.getItem(store[k]) || ''; } catch {}
+  for (const k in store) {
+    try { $(k).value = localStorage.getItem(store[k]) || ''; } catch {}
     if (k === 'letter' && !$(k).value) $(k).value = LETTER;
-    $(k).addEventListener('input', draw); }
-  for (const [title, ids] of [...GROUPS, ['', [-1]]]) {   // -1 은 직접 쓰기
-    const box = document.createElement('div'), h = document.createElement('span');
-    box.className = 'chips'; h.textContent = title; if (title) box.append(h);
-    for (const i of ids) {
-      const b = document.createElement('button'); b.type = 'button'; b.value = i; b.textContent = i < 0 ? '직접 쓰기' : PRESETS[i][0];
-      b.onclick = () => { $('letter').value = i < 0 ? own : PRESETS[i][1]; draw(); if (i < 0) $('letter').focus(); };
-      box.append(b);
-    }
-    $('chips').append(box);
+    $(k).addEventListener('input', draw);
   }
+  group = Math.max(0, GROUPS.findIndex(g => g[1].includes(presetOf(letter()))));
+  $('many').open = !!$('names').value.trim();
+  $('send').onclick = () => share(cleanName($('to').value));
+  $('preview').onclick = () => { if (ready()) location.href = './#' + tagFor(cleanName($('to').value)); };
+  for (const k of ['to', 'sender']) $(k).addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) $(k).blur(); });
 
   const slides = $('slides'), order = [3, 2, 4, 0, 1], count = order.length;   // 보이는 순서 (번호는 art.js 의 SCENES)
   let at = -1;
-  order.forEach((n, i) => {
-    const label = Art.sceneNames[n];
+  order.forEach(n => {
     const d = document.createElement('div'), c = document.createElement('canvas'), s = document.createElement('span');
-    d.className = 'slide'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', label); s.textContent = 'Merry Christmas';
-    d.append(c, s); d.onclick = () => go(i); slides.append(d); Art.scene(c, n);
+    d.className = 'slide'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', Art.sceneNames[n]); s.textContent = 'Merry Christmas'; s.lang = 'en';
+    d.append(c, s); slides.append(d); Art.scene(c, n);
   });
-  const step = () => slides.children[1].offsetLeft - slides.children[0].offsetLeft;
-  const go = (i, behavior = 'smooth') => slides.scrollTo({ left: i * step(), behavior });
+  const go = (i, behavior = 'smooth') => slides.scrollTo({ left: i * slides.clientWidth, behavior });
   function pick(i) {
     at = i; scene = order[i];
-    [...slides.children].forEach((d, k) => k === i ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current'));
     $('scene').textContent = `${Art.sceneNames[scene]} (${i + 1}/${count})`;
     $('prev').disabled = i === 0; $('next').disabled = i === count - 1;
     try { localStorage.setItem('card-picture', scene); } catch {}
     draw();
   }
-  slides.addEventListener('scroll', () => { const i = Math.max(0, Math.min(count - 1, Math.round(slides.scrollLeft / step()))); if (i !== at) pick(i); }, { passive: true });
+  slides.addEventListener('scroll', () => { const i = Math.max(0, Math.min(count - 1, Math.round(slides.scrollLeft / slides.clientWidth))); if (i !== at) pick(i); }, { passive: true });
   $('prev').onclick = () => go(at - 1); $('next').onclick = () => go(at + 1);
   let saved = -1; try { saved = order.indexOf(parseInt(localStorage.getItem('card-picture'))); } catch {}
-  pick(Math.max(saved, 0)); go(at, 'instant');
+  Art.wrap(); pick(Math.max(saved, 0)); go(at, 'instant');
+  let wide = innerWidth;
+  addEventListener('resize', () => { if (innerWidth !== wide) { wide = innerWidth; go(at, 'instant'); draw(); } });
+  document.fonts?.ready.then(draw);   // 손글씨가 늦게 와도 편지 칸 높이가 맞게
 </script>
 </body>
 </html>

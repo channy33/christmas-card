@@ -5,7 +5,7 @@ function sendKakao(to, from, url) {
   const link = { mobileWebUrl: url, webUrl: url };
   Kakao.Share.sendDefault({
     objectType: 'feed',
-    content: { title: (to ? to + '님, ' : '') + 'Merry Christmas!', description: from, imageUrl: 'https://channy33.github.io/christmas-card/og.png', imageWidth: 1200, imageHeight: 630, link },
+    content: { title: (to ? to.replace(/님$/, '') + '님, ' : '') + 'Merry Christmas!', description: from, imageUrl: 'https://channy33.github.io/christmas-card/og.png', imageWidth: 1200, imageHeight: 630, link },
     buttons: [{ title: '카드 열기', link }],
   });
 }
