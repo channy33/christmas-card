@@ -19,7 +19,7 @@
   * { box-sizing: border-box; }
   html { background: #a0302a; }
   body { margin: 0; font-family: "Nanum Pen Script", "Gaegu", cursive; color: var(--ink); overflow-x: hidden; }
-  main { min-height: 100vh; min-height: 100svh; display: grid; place-content: center; padding: 16px 0 24px; }
+  main { min-height: 100vh; min-height: 100svh; display: grid; place-content: center; padding: 16px 0 84px; }
 
   /* 위로 넘기는 카드: 위쪽 절반은 펼친 표지가 놓일 자리 */
   .card { position: relative; width: var(--w); padding-top: var(--h); perspective: 1500px; perspective-origin: 50% 45%;
@@ -56,7 +56,9 @@
   .go { position: absolute; top: 100%; left: 50%; transform: translate(-50%, 20px); font: inherit; font-size: 25px; line-height: 1; color: #7d1f1b;
         background: var(--paper); border: 0; border-radius: 3px; padding: 13px 26px 11px; cursor: pointer; white-space: nowrap; transition: opacity .3s, visibility .3s; }
   .go:focus-visible { outline: 3px solid #ffd98a; outline-offset: 3px; }
-  .open .go { opacity: 0; visibility: hidden; }
+  a.go { text-decoration: none; }
+  .open button.go, body:not(.open) a.go { opacity: 0; visibility: hidden; }
+  .open a.go { transition-delay: 1.3s; }
   @media (prefers-reduced-motion: reduce) { .card, .cover, .inside { transition-duration: .01s; transition-delay: 0s; } }
 </style>
 </head>
@@ -76,9 +78,10 @@
       <div class="face back"><canvas id="c2"></canvas><h1 class="merry">메리 크리스마스</h1></div>
     </div>
     <button class="go">카드 열기</button>
+    <a class="go" href="links.html">나도 카드 보내기</a>
   </form>
 </main>
-<script src="names.js"></script>
+<script src="names.js?v=2"></script>
 <script src="art.js"></script>
 <script>
   /* ───── 여기만 고치면 모든 카드의 글이 바뀝니다 ───── */
@@ -87,13 +90,12 @@
 오늘 마음 가득 머물기를 기도할게요.
 따뜻한 성탄 보내시고,
 새해에도 기쁜 얼굴로 만나요.`;
-  const FROM = '찬영 드림';   // 편지 끝에 그대로 나온다 (비워 두면 보이지 않음)
+  const FROM = '찬영 드림';   // 링크에 보내는 사람이 없을 때 편지 끝에 나온다
   /* ──────────────────────────────────────────── */
 
   const $ = id => document.getElementById(id), body = document.body;
   let name = '';
   $('letter').textContent = LETTER;
-  $('from').textContent = FROM;
 
   function setName(n) {
     name = n;
@@ -102,7 +104,9 @@
   }
   function fromLink() {
     body.classList.remove('open');
-    setName(tagToName(location.hash.slice(1)));
+    const tag = readTag(location.hash.slice(1));
+    setName(tag.to);
+    $('from').textContent = tag.from || FROM;
     body.classList.toggle('named', !!name);
     $('who').value = '';
   }

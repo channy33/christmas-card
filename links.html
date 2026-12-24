@@ -4,46 +4,66 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>이름별 카드 링크</title>
+<meta name="theme-color" content="#a0302a">
+<title>크리스마스 카드 보내기</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap">
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0 auto; max-width: 560px; padding: 24px 16px 60px; background: #fbf3e2; color: #3b2a20; font: 16px/1.55 "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; word-break: keep-all; }
-  h1 { font-size: 22px; margin: 0 0 6px; } p { margin: 0 0 14px; }
-  textarea { width: 100%; height: 150px; font: inherit; color: inherit; padding: 12px; border: 1px solid #a98a64; border-radius: 4px; background: #fffdf7; }
-  ul { list-style: none; margin: 20px 0 0; padding: 0; }
-  li { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid #e2d2b4; }
+  html { background: #a0302a; }
+  body { margin: 0; padding: 20px 14px 40px; color: #3b2a20; font: 16px/1.55 "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; }
+  main { max-width: 520px; margin: 0 auto; padding: 24px 20px 26px; background: #fbf3e2; border-radius: 3px; box-shadow: 0 14px 30px rgba(50, 5, 0, .4); }
+  h1 { font: 400 36px/1.1 "Nanum Pen Script", cursive; color: #a92823; margin: 0 0 18px; }
+  label { display: block; font-weight: 700; margin: 0 0 6px; }
+  small { display: block; font-size: 14px; color: #6d543c; margin: 5px 0 18px; }
+  input, textarea { display: block; width: 100%; font: inherit; color: inherit; padding: 11px 12px; border: 1px solid #a98a64; border-radius: 4px; background: #fffdf7; }
+  textarea { height: 120px; }
+  input::placeholder, textarea::placeholder { color: #7d6a55; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid #e2d2b4; }
   li a { flex: 1; min-width: 0; color: inherit; overflow-wrap: anywhere; }
   button { font: inherit; border: 1px solid #a92823; border-radius: 4px; padding: 7px 13px; background: none; color: #a92823; cursor: pointer; white-space: nowrap; }
   button.main { background: #a92823; color: #fff; }
+  :focus-visible { outline: 3px solid #e0a13c; outline-offset: 2px; }
+  #hint { margin: 0; padding-top: 12px; border-top: 1px solid #e2d2b4; }
 </style>
 </head>
 <body>
-<h1>이름별 카드 링크</h1>
-<p><label for="names">이름을 한 줄에 한 명씩 붙여 넣으세요. 명단은 이 기기에만 저장돼요.</label></p>
+<main>
+<h1>크리스마스 카드 보내기</h1>
+<label for="sender">보내는 사람</label>
+<input id="sender" maxlength="20" placeholder="예: 민지 드림" autocomplete="off">
+<small>편지 끝에 적은 그대로 나와요.</small>
+<label for="names">받는 사람</label>
 <textarea id="names" placeholder="김민지&#10;이준호 집사님"></textarea>
+<small>한 줄에 한 명씩 적으면 한 명마다 카드가 생겨요. 적은 이름은 이 기기에만 저장돼요.</small>
+<p id="hint">보내는 사람을 적으면 여기에 카드가 나와요.</p>
 <ul id="list"></ul>
-<script src="names.js"></script>
+</main>
+<script src="names.js?v=2"></script>
 <script>
-  const box = document.getElementById('names'), list = document.getElementById('list');
-  const text = n => `${n}님, 메리 크리스마스! 카드가 도착했어요.`;
+  const $ = id => document.getElementById(id), store = { sender: 'card-sender', names: 'card-names' };
+  const text = n => (n ? n + '님, ' : '') + '메리 크리스마스! 카드가 도착했어요.';
   function button(label, cls, run) {
     const b = document.createElement('button'); b.textContent = label; b.className = cls;
     b.onclick = async () => { try { await run(b); } catch (e) { if (e.name !== 'AbortError') b.textContent = '실패했어요'; } };
     return b;
   }
-  function draw() {
-    try { localStorage.setItem('card-names', box.value); } catch {}
-    list.replaceChildren(...[...new Set(box.value.split(/[\n,]/).map(cleanName).filter(Boolean))].map(n => {
-      const url = new URL('./#' + nameToTag(n), location.href).href;
-      const li = document.createElement('li'), a = document.createElement('a');
-      a.href = url; a.target = '_blank'; a.textContent = 'TO. ' + n;
-      li.append(a, button('복사', '', async b => { await navigator.clipboard.writeText(text(n) + '\n' + url); b.textContent = '복사됨'; }));
-      if (navigator.share) li.append(button('보내기', 'main', async b => { await navigator.share({ text: text(n), url }); b.textContent = '보냄'; }));
-      return li;
-    }));
+  function row(to, from) {
+    const url = new URL('./#' + makeTag(to, from), location.href).href;
+    const li = document.createElement('li'), a = document.createElement('a');
+    a.href = url; a.target = '_blank'; a.textContent = to ? 'TO. ' + to : '받는 사람이 이름을 적는 카드';
+    li.append(a, button('복사', '', async b => { await navigator.clipboard.writeText(text(to) + '\n' + url); b.textContent = '복사됨'; }));
+    if (navigator.share) li.append(button('보내기', 'main', async b => { await navigator.share({ text: text(to), url }); b.textContent = '보냄'; }));
+    return li;
   }
-  try { box.value = localStorage.getItem('card-names') || ''; } catch {}
-  box.addEventListener('input', draw); draw();
+  function draw() {
+    for (const k in store) try { localStorage.setItem(store[k], $(k).value); } catch {}
+    const from = cleanName($('sender').value), names = [...new Set($('names').value.split(/[\n,]/).map(cleanName).filter(Boolean))];
+    $('hint').hidden = !!from;   // 보내는 사람 없이 만들면 원래 카드의 이름으로 나가므로 막는다
+    $('list').replaceChildren(...(from ? [...names, ''].map(n => row(n, from)) : []));
+  }
+  for (const k in store) { try { $(k).value = localStorage.getItem(store[k]) || ''; } catch {} $(k).addEventListener('input', draw); }
+  draw();
 </script>
 </body>
 </html>
