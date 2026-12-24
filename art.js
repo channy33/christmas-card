@@ -277,6 +277,27 @@
     (SCENES[n] || SCENES[0])[1](c);
     grain(c, 700, 'rgba(255,250,235,.12)');
   }
+  function frame(canvas) { // 내 사진 둘레의 가지 장식. 사진(40~960, 40~720) 바깥 종이 여백을 따라 둘러서 사진은 거의 가리지 않는다
+    const c = start(canvas, 2412), L = 24, T = 24, R = W - 24, B = 736;
+    const small = (x, y, k, f) => { c.save(); c.translate(x, y); c.scale(k, k); f(); c.restore(); };
+    const sides = [[L, T, R, T], [R, T, R, B], [R, B, L, B], [L, B, L, T]];
+    for (const [x1, y1, x2, y2] of sides) {
+      const len = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x2 - x1), n = Math.round(len / 26);
+      for (let i = 0; i < n; i++) small(x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n, .52, () => pine(c, 0, r(-6, 6), a + r(-.16, .16), r(84, 104)));
+      const m = Math.round(len / 78);
+      for (let i = 1; i < m; i++) {   // 금빛 전구와 붉은 열매를 번갈아
+        const x = x1 + (x2 - x1) * i / m + r(-5, 5), y = y1 + (y2 - y1) * i / m + r(-5, 5);
+        if (i % 2) { blob(c, x, y, 9, 9, '#f2c14e'); blob(c, x - 2.5, y - 3, 3, 2.4, 'rgba(255,252,235,.95)'); }
+        else { berry(c, x - 7, y + 2, 8); berry(c, x + 7, y - 2, 8); }
+      }
+    }
+    for (const [x, y, q, p] of [[L, T, 1, 1], [R, T, -1, 1], [R, B, -1, -1], [L, B, 1, -1]]) {   // 네 귀퉁이 호랑가시. 잎은 변을 따라 눕힌다
+      c.save(); c.translate(x + 6 * q, y + 6 * p); c.scale(q, p);
+      holly(c, 4, 0, .02, 74); holly(c, 0, 4, 1.55, 74); holly(c, 2, 2, .78, 46);
+      c.restore();
+      for (const b of [[0, 0], [17, 3], [3, 17]]) berry(c, x + (6 + b[0]) * q, y + (6 + b[1]) * p, 11);
+    }
+  }
   function wrap() { // 바탕 포장지 무늬
     const t = document.createElement('canvas'); t.width = t.height = 240; s = 9;
     const c = t.getContext('2d'); c.scale(2, 2); c.lineCap = 'round';
@@ -284,5 +305,5 @@
     star(30, 30); star(90, 90); blob(c, 90, 30, 2, 2, 'rgba(255,232,205,.34)'); blob(c, 30, 90, 2, 2, 'rgba(255,232,205,.34)');
     document.documentElement.style.background = `#a0302a url(${t.toDataURL()}) 0 0 / 120px`;
   }
-  window.Art = { cover, scene, wrap, sceneNames: SCENES.map(s => s[0]) };
+  window.Art = { cover, scene, frame, wrap, sceneNames: SCENES.map(s => s[0]) };
 })();

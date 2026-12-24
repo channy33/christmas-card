@@ -38,7 +38,7 @@
       <button type="button" id="other">이 사진 바꾸기</button><button type="button" id="dropShot">이 사진 빼기</button>
     </div>
     <div class="last"><button type="button" id="cropClose">닫기</button><button type="button" class="use" id="use">이대로 넣기</button></div>
-    <p class="about">미리 보거나 공유하면 사진이 카카오 서버에 올라가요. 링크를 받은 사람은 볼 수 있고, 100일이 지나면 사라져요.</p>
+    <p class="about">링크를 받은 사람은 사진을 볼 수 있고, 100일이 지나면 사라져요.</p>
   </dialog>`);
   const $ = id => document.getElementById(id), dialog = $('crop'), view = $('cropView'), file = $('photoFile');
   let shots = [], now = 0, shape = 0, mode = 'new';   // 사진들 { src 줄여 둔 원본, x·y 칸 한가운데 올 곳(0~1), z 확대 }, 고른 칸, 모양, 파일을 고른 까닭
