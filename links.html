@@ -83,7 +83,7 @@
 <body>
 <main>
   <h1>나만의 카드 만들기</h1>
-  <p class="lead">그림을 고르고, 카드에 바로 적어 보세요</p>
+  <p class="lead">사진이나 그림을 고르고, 카드에 바로 적어 보세요</p>
 
   <section class="card" aria-label="카드">
     <div class="picture">
@@ -140,12 +140,12 @@
     warn('보내는 사람 이름을 적어 주세요.');
     $('sender').focus(); return false;
   }
-  const usesPhoto = () => at === order.length;
+  const usesPhoto = () => order[at] === 'photo';
   let busy = false;
   async function make(to, run) {   // 내 사진이면 먼저 올리고 나서 run(꼬리표)
     if (busy || !ready()) return;
     if (!usesPhoto()) return run(tagFor(to));
-    if (!Photo.image) return warn('넣을 사진을 먼저 골라 주세요.');
+    if (!Photo.image) return warn('사진을 고르거나, 옆으로 넘겨 그림을 골라 주세요.');
     let photo = Photo.path;
     if (!photo) {
       busy = true; $('send').textContent = '사진 올리는 중…';
@@ -190,14 +190,14 @@
   $('preview').onclick = () => make(cleanName($('to').value), tag => { location.href = './#' + tag; });
   for (const k of ['to', 'sender']) $(k).addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) $(k).blur(); });
 
-  const slides = $('slides'), order = [3, 2, 4, 0, 1], count = order.length + 1;   // 보이는 순서 (번호는 art.js 의 SCENES). 맨 끝은 내 사진
+  const slides = $('slides'), order = ['photo', 3, 2, 4, 0, 1], count = order.length;   // 보이는 순서. 맨 앞은 내 사진, 번호는 art.js 의 SCENES
   let at = -1;
-  order.forEach(n => {
+  const mine = document.createElement('div'); mine.className = 'slide photo'; slides.append(mine);
+  order.slice(1).forEach(n => {
     const d = document.createElement('div'), c = document.createElement('canvas'), s = document.createElement('span');
     d.className = 'slide'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', Art.sceneNames[n]); s.textContent = 'Merry Christmas'; s.lang = 'en';
     d.append(c, s); slides.append(d); Art.scene(c, n);
   });
-  const mine = document.createElement('div'); mine.className = 'slide photo'; slides.append(mine);
   function drawPhoto() {
     const pic = document.createElement(Photo.image ? 'img' : 'div'), s = document.createElement('span');
     if (Photo.image) { pic.src = Photo.image; pic.alt = '내 사진'; } else pic.textContent = '눌러서 사진 고르기';
@@ -205,20 +205,20 @@
     $('own').textContent = Photo.image && usesPhoto() ? '사진 고치기' : '사진첩에서 사진 넣기';
   }
   mine.onclick = () => Photo.edit();
-  $('own').onclick = () => { if (Photo.image && !usesPhoto()) go(order.length); else Photo.edit(); };
-  Photo.onchange = () => { drawPhoto(); go(order.length); };
+  $('own').onclick = () => { if (Photo.image && !usesPhoto()) go(0); else Photo.edit(); };
+  Photo.onchange = () => { drawPhoto(); go(0); };
   Photo.onerror = warn;
   const go = (i, behavior = 'smooth') => slides.scrollTo({ left: i * slides.clientWidth, behavior });
   function pick(i) {
-    at = i; scene = order[i] ?? DEFAULT_SCENE;
+    at = i; scene = usesPhoto() ? DEFAULT_SCENE : order[i];
     $('scene').textContent = `${usesPhoto() ? '내 사진' : Art.sceneNames[scene]} (${i + 1}/${count})`;
     $('prev').disabled = i === 0; $('next').disabled = i === count - 1;
-    try { localStorage.setItem('card-picture', usesPhoto() ? 'photo' : scene); } catch {}
+    try { localStorage.setItem('card-slide', order[i]); } catch {}
     drawPhoto(); draw();
   }
   slides.addEventListener('scroll', () => { const i = Math.max(0, Math.min(count - 1, Math.round(slides.scrollLeft / slides.clientWidth))); if (i !== at) pick(i); }, { passive: true });
   $('prev').onclick = () => go(at - 1); $('next').onclick = () => go(at + 1);
-  let saved = -1; try { const p = localStorage.getItem('card-picture'); saved = p === 'photo' && Photo.image ? order.length : order.indexOf(parseInt(p)); } catch {}
+  let saved = -1; try { saved = order.map(String).indexOf(localStorage.getItem('card-slide')); } catch {}
   Art.wrap(); pick(Math.max(saved, 0)); go(at, 'instant');
   let wide = innerWidth;
   addEventListener('resize', () => { if (innerWidth !== wide) { wide = innerWidth; go(at, 'instant'); draw(); } });
