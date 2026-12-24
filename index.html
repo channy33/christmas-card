@@ -57,12 +57,16 @@
   .label input:focus { outline: none; border-bottom: 2px solid #a92823; }
   .named .label input, body:not(.named) .label output { display: none; }
 
-  .foot { position: absolute; top: 100%; left: 50%; transform: translate(-50%, 20px); display: flex; gap: 10px; }   /* 카드 아래 단추 둘: 덮였을 때와 펼쳤을 때 */
-  .go { font: inherit; font-size: 25px; line-height: 1; color: #7d1f1b;
-        background: var(--paper); border: 0; border-radius: 3px; padding: 13px 17px 11px; cursor: pointer; white-space: nowrap; transition: opacity .3s, visibility .3s; }
+  .greet { position: absolute; bottom: calc(100% - var(--h) + 30px); left: 0; width: 100%; margin: 0; text-align: center; font-size: 29px; line-height: 1.2; color: #fff3d6;
+           white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; transition: opacity .5s .9s, visibility 0s .9s; }
+  .open .greet { opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
+  /* 카드 아래 단추 둘. 덮였을 때와 펼쳤을 때 같은 자리, 같은 크기가 되도록 카드 폭을 반씩 나눈다 */
+  .foot { position: absolute; top: calc(100% + 20px); left: 0; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .go { display: flex; align-items: center; justify-content: center; height: 50px; margin: 0; font: inherit; font-size: 25px; line-height: 1; color: #7d1f1b;
+        background: var(--paper); border: 0; border-radius: 3px; padding: 2px 0 0; cursor: pointer; white-space: nowrap; transition: opacity .3s, visibility .3s; }
   .go:focus-visible { outline: 3px solid #ffd98a; outline-offset: 3px; }
   a.go { text-decoration: none; }
-  .before { top: calc(var(--h) * 2); }   /* 편지가 길어도 덮인 카드 바로 아래에 */
+  .before { top: calc(var(--h) * 2 + 20px); }   /* 편지가 길어도 덮인 카드 바로 아래에 */
   #share { background: #fee500; color: #191600; }
   .open .before .go, body:not(.open) .after .go { opacity: 0; visibility: hidden; }
   .open .after .go { transition-delay: 1.3s; }
@@ -76,6 +80,7 @@
 <audio id="music" src="silent-night.mp3" loop preload="auto"></audio>
 <main>
   <form class="card" id="card" autocomplete="off">
+    <p class="greet" id="greet"></p>
     <section class="inside" aria-label="카드 속 편지">
       <p class="to">TO. <span id="to"></span></p>
       <p class="letter" id="letter"></p>
@@ -117,6 +122,9 @@
     setName(tag.to);
     $('from').textContent = tag.from || FROM;
     $('letter').textContent = tag.letter;
+    // '찬영 드림' → '찬영님이', '김 목사님 올림' → '김 목사님이'
+    const who = (tag.from || FROM).replace(/\s*(드림|올림|보냄|씀)$/, '').replace(/님$/, '');
+    $('greet').textContent = who ? who + '님이\n마음을 담은 편지를 보냈어요' : '마음을 담은 편지가 도착했어요';
     if (scene !== tag.scene) Art.scene($('c2'), scene = tag.scene);
     body.classList.toggle('named', !!name);
     $('who').value = '';
