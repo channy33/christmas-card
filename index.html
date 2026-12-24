@@ -22,6 +22,7 @@
   * { box-sizing: border-box; }
   html { background: #a0302a; color-scheme: only light; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* 휴대폰의 다크 모드·글자 자동 확대가 카드를 바꾸지 않게 */
   body { position: relative; margin: 0; font-family: "Nanum Pen Script", "Gaegu", cursive; color: var(--ink); overflow-x: hidden; }
+  @media (max-width: 480px) and (min-height: 600px) { body:not(.open) { overflow: hidden; } }   /* 덮인 카드는 한 화면에 다 보이니 밀리지 않게 */
   main { min-height: 100vh; min-height: 100svh; display: grid; place-content: center; padding: 56px 0 162px; }
 
   /* 위로 넘기는 카드: 위쪽 절반은 펼친 표지가 놓일 자리 */
@@ -166,7 +167,7 @@
   Art.wrap(); Art.cover($('c1'));
 </script>
 <script src="kids.js"></script>
-<script src="snow.js?v=11"></script>
+<script src="snow.js?v=12"></script>
 <script defer src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js" integrity="sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj" crossorigin="anonymous"></script>
 <script defer src="kakao.js"></script>
 </body>

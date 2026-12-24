@@ -23,7 +23,7 @@
   const left = under('open', 'fold'), right = under('share', 'make');
   let sink = isOpen() ? 1 : 0;   // 닫힌 카드에서는 눈밭이 화면 바닥에 보이고, 열면 페이지 끝으로 내려간다
   const ground = place(26, () => {
-    const near = Math.min(document.documentElement.clientHeight, H);   // 열리는 순간의 화면 높이는 틀릴 수 있어 매번 잰다
+    const near = Math.min(document.documentElement.clientHeight + Math.max(0, scrollY), H);   // 지금 보이는 화면의 바닥
     return { x: 0, y: near + (H - near) * sink, w: W, floor: true };
   });
   const places = [cardTop, left, right, ground];
