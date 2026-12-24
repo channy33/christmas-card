@@ -33,7 +33,7 @@
   let shared;   // 창을 연 때의 카드
   window.openShare = (to, from, tag) => {
     shared = { to, from, url: new URL('./#' + tag, location.href.split(/[?#]/)[0]).href };
-    $('whose').textContent = to ? 'TO. ' + to : '받는 사람이 이름을 적는 카드';
+    $('whose').textContent = 'TO. ' + (to || ANYONE);
     $('viaKakao').hidden = !(typeof kakao !== 'undefined' && kakao);
     $('qrBox').hidden = $('linkBox').hidden = true; resetLink();
     sheet.showModal ? sheet.showModal() : sheet.setAttribute('open', '');

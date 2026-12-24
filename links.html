@@ -112,9 +112,9 @@
 <script defer src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js" integrity="sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj" crossorigin="anonymous"></script>
 <script defer src="kakao.js?v=2"></script>
 <script src="art.js?v=5"></script>
-<script src="names.js?v=5"></script>
+<script src="names.js?v=6"></script>
 <script src="qr.js"></script>
-<script src="share.js"></script>
+<script src="share.js?v=2"></script>
 <script>
   const $ = id => document.getElementById(id);
   const store = { sender: 'card-sender', to: 'card-to', letter: 'card-letter', names: 'card-names' };   // 적은 내용은 이 기기에만 남는다
@@ -149,7 +149,7 @@
 
     const n = box.value.length;
     $('note').classList.remove('warn');
-    $('note').textContent = n > 150 ? `편지 글 ${n}/${MAX_LETTER}자` : $('to').value.trim() ? '' : '받는 사람을 비워 두면 받은 분이 직접 적어요.';
+    $('note').textContent = n > 150 ? `편지 글 ${n}/${MAX_LETTER}자` : $('to').value.trim() ? '' : `받는 사람을 비워 두면 '${ANYONE}'에게 보내는 카드가 돼요.`;
     const names = [...new Set($('names').value.split(/[\n,]/).map(cleanName).filter(Boolean))];
     $('list').replaceChildren(...names.map(to => {
       const li = document.createElement('li'), s = document.createElement('span');

@@ -65,6 +65,7 @@ const PRESETS = [
 ];
 const GROUPS = [['누구에게나', [7, 8, 9, 10, 11, 12]], ['교회에서', [0, 1, 2, 3, 4, 5, 6]]];
 const DEFAULT_PRESET = 7, DEFAULT_SCENE = 3;   // 꼬리표 없는 기본 주소의 글과 그림 (트리와 선물)
+const ANYONE = '소중한 당신';   // 받는 사람을 적지 않은 카드의 이름
 const LETTER = PRESETS[DEFAULT_PRESET][1];
 const presetOf = t => PRESETS.findIndex(p => p[1] === t);
 
@@ -102,7 +103,7 @@ function tagToLetter(t) {
 }
 
 /* 꼬리표는 "v그림글귀-받는사람-보내는사람-직접쓴글". 그림과 미리 써 둔 글귀는 순서 번호 한 자리씩 (10부터는 a, b, c…).
-   받는 사람을 비우면 0 (받는 사람이 직접 적는 카드), 보내는 사람이 없으면 원래 카드.
+   받는 사람을 비우면 0 (ANYONE 으로 보인다), 보내는 사람이 없으면 원래 카드.
    맨 앞의 v.. 가 없는 예전 링크도 계속 읽는다 (첫 그림, 첫 글). */
 function makeTag(to, from, letter = LETTER, scene = DEFAULT_SCENE) {
   const p = presetOf(letter);
