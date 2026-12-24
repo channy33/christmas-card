@@ -3,7 +3,7 @@
    화면이 아니라 페이지에 붙인 그림이라, 휴대폰에서 화면을 내리거나 주소창이 접혀도 카드와 어긋나지 않는다. */
 (() => {
   const STEP = 4, SNOW = '#fffaf0';
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;   // 움직임을 줄인 기기에는 쌓인 모습만
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;   // 카드가 넘어가는 동작 없이 바로 열리는 기기. 눈과 아이들은 작고 느려서 그대로 움직인다
   const cv = document.createElement('canvas'), c = cv.getContext('2d');
   cv.setAttribute('aria-hidden', 'true');
   cv.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;z-index:4;pointer-events:none';
@@ -36,7 +36,7 @@
       const x = i * STEP, edge = floor ? 1 : Math.min(1, Math.sqrt(Math.min(x, w - x) / 22) || 0);
       return p.max * edge * (.7 + .18 * Math.sin(x / 47 + a) + .12 * Math.sin(x / 19 + b));
     });
-    p.h = p.cap.map(v => still ? v * .8 : 0);
+    p.h = p.cap.map(() => 0);
   }
   function settle(p, x, r) {
     const m = Math.round(x / STEP);
@@ -51,7 +51,7 @@
       p.h[i] = 0;
     });
   }
-  let story = still ? Kids.DONE + 6 : 9.5;   // 9.5초: 처음부터 두 아이가 다 보이는 때
+  let story = 9.5;   // 9.5초: 처음부터 두 아이가 다 보이는 때
   function level(x) {   // 바닥 눈의 높이를 둘레와 고르게 해서, 걷는 아이가 덜컥거리지 않게 한다
     const m = Math.round(x / STEP); let s = 0, n = 0;
     for (let i = m - 5; i <= m + 5; i++) if (ground.h[i] !== undefined) { s += ground.h[i]; n++; }
@@ -62,9 +62,9 @@
   function size() {
     const d = Math.min(3, devicePixelRatio || 1), w = document.body.clientWidth, h = document.body.offsetHeight;
     if (w === W && h === H && d === D) return;
-    if (w !== W) { view = innerHeight; if (!still) flakes = []; }   // 주소창이 접혀 높이만 바뀔 때는 눈밭을 옮기지 않는다
+    if (w !== W) { view = innerHeight; flakes = []; }   // 주소창이 접혀 높이만 바뀔 때는 눈밭을 옮기지 않는다
     W = w; H = h; D = d; cv.width = Math.round(W * d); cv.height = Math.round(H * d); c.setTransform(d, 0, 0, d, 0, 0);
-    const n = still ? 0 : Math.min(150, Math.round(W * H / 4200));
+    const n = Math.min(150, Math.round(W * H / 4200));
     while (flakes.length < n) flakes.push(flake(rnd(-H * .4, H)));
   }
   function drift(p) {
@@ -107,7 +107,7 @@
     });
     c.globalAlpha = 1;
     if (!moving) { drift(cardTop); drift(button); }
-    story += still ? 0 : dt;   // 표지에서부터 내내 눈사람을 만든다
+    story += dt;   // 표지에서부터 내내 눈사람을 만든다
     Kids.draw(c, story, W, level); c.fillStyle = SNOW;
     drift(ground);
     requestAnimationFrame(frame);
