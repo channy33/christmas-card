@@ -3,7 +3,6 @@
    화면이 아니라 페이지에 붙인 그림이라, 휴대폰에서 화면을 내리거나 주소창이 접혀도 카드와 어긋나지 않는다. */
 (() => {
   const STEP = 4, SNOW = '#fffaf0';
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;   // 카드가 넘어가는 동작 없이 바로 열리는 기기. 눈과 아이들은 작고 느려서 그대로 움직인다
   const cv = document.createElement('canvas'), c = cv.getContext('2d');
   cv.setAttribute('aria-hidden', 'true');
   cv.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;z-index:4;pointer-events:none';
@@ -20,13 +19,14 @@
   };
   const place = (max, box) => ({ max, box, h: [], cap: [] });
   const cardTop = place(17, () => { const r = rect(card); return { x: r.left, y: isOpen() ? r.top : r.top + r.width * .88, w: r.width, bottom: r.bottom }; });
-  const button = place(8, () => { const r = rect(card.querySelector(isOpen() ? 'a.go' : 'button.go')); return { x: r.left, y: r.top, w: r.width }; });
+  const button = place(8, () => { const r = rect(card.querySelector(isOpen() ? 'a.go' : '.card > .go')); return { x: r.left, y: r.top, w: r.width }; });
+  const foldButton = place(8, () => { const r = rect(document.getElementById('fold')); return { x: r.left, y: r.top, w: isOpen() ? r.width : 0 }; });
   let sink = isOpen() ? 1 : 0;   // 닫힌 카드에서는 눈밭이 화면 바닥에 보이고, 열면 페이지 끝으로 내려간다
   const ground = place(26, () => {
     const near = Math.min(view, H);
     return { x: 0, y: near + (H - near) * sink, w: W, floor: true };
   });
-  const places = [cardTop, button, ground];
+  const places = [cardTop, button, foldButton, ground];
 
   function fit(p, w, floor) {
     const n = Math.round(w / STEP) + 1;
@@ -84,9 +84,9 @@
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
     size();
-    if (isOpen() !== wasOpen) { shake(cardTop); shake(button); wasOpen = isOpen(); moving = still ? 0 : 1.6; }
+    if (isOpen() !== wasOpen) { shake(cardTop); shake(button); shake(foldButton); wasOpen = isOpen(); moving = 1.6; }
     moving = Math.max(0, moving - dt);
-    sink += ((isOpen() ? 1 : 0) - sink) * (still ? 1 : Math.min(1, dt * 3));
+    sink += ((isOpen() ? 1 : 0) - sink) * Math.min(1, dt * 3);
     for (const p of places) { const b = p.box(); Object.assign(p, b); fit(p, b.w, b.floor); }
     c.clearRect(0, 0, W + 2, H + 2); c.fillStyle = SNOW;
 
@@ -106,7 +106,7 @@
       return true;
     });
     c.globalAlpha = 1;
-    if (!moving) { drift(cardTop); drift(button); }
+    if (!moving) { drift(cardTop); drift(button); drift(foldButton); }
     story += dt;   // 표지에서부터 내내 눈사람을 만든다
     Kids.draw(c, story, W, level); c.fillStyle = SNOW;
     drift(ground);

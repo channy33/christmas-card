@@ -60,12 +60,13 @@
         background: var(--paper); border: 0; border-radius: 3px; padding: 13px 26px 11px; cursor: pointer; white-space: nowrap; transition: opacity .3s, visibility .3s; }
   .go:focus-visible { outline: 3px solid #ffd98a; outline-offset: 3px; }
   a.go { text-decoration: none; }
-  .open button.go, body:not(.open) a.go { opacity: 0; visibility: hidden; }
-  .open a.go { transition-delay: 1.3s; }
+  .after { position: absolute; top: 100%; left: 50%; transform: translate(-50%, 20px); display: flex; gap: 10px; }   /* 펼친 뒤의 단추 둘 */
+  .after .go { position: static; transform: none; padding: 13px 17px 11px; }
+  .open .card > .go, body:not(.open) .after .go { opacity: 0; visibility: hidden; }
+  .open .after .go { transition-delay: 1.3s; }
   .sound { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); right: 10px; font: inherit; font-size: 20px; line-height: 1; color: #fff3d6;
            background: rgba(110, 25, 20, .85); border: 0; border-radius: 3px; padding: 10px 13px 8px; cursor: pointer; }
   .sound:focus-visible { outline: 3px solid #ffd98a; outline-offset: 2px; }
-  @media (prefers-reduced-motion: reduce) { .card, .cover, .inside { transition-duration: .01s; transition-delay: 0s; } }
 </style>
 </head>
 <body>
@@ -86,7 +87,10 @@
       <div class="face back"><canvas id="c2"></canvas><h1 class="merry" lang="en">Merry Christmas</h1></div>
     </div>
     <button class="go">카드 열기</button>
-    <a class="go" href="links.html?v=8">나도 카드 보내기</a>
+    <div class="after">
+      <button class="go" id="fold" type="button">카드 접기</button>
+      <a class="go" href="links.html?v=8">나도 카드 보내기</a>
+    </div>
   </form>
 </main>
 <script src="names.js?v=5"></script>
@@ -136,9 +140,14 @@
     playMusic();
     scrollTo({ top: 0, behavior: 'smooth' });
   }
+  function fold() {   // 다시 덮는다. 덮인 카드를 누르면 또 펼쳐진다
+    body.classList.remove('open');
+    scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  $('fold').addEventListener('click', fold);
   $('card').addEventListener('submit', e => { e.preventDefault(); open(); });
   $('cover').addEventListener('click', e => {
-    if (body.classList.contains('open')) body.classList.remove('open');   // 그림을 누르면 다시 덮인다
+    if (body.classList.contains('open')) fold();   // 그림을 눌러도 덮인다
     else if (e.target !== $('who')) open();
   });
   addEventListener('hashchange', fromLink);
@@ -146,6 +155,6 @@
   Art.wrap(); Art.cover($('c1'));
 </script>
 <script src="kids.js"></script>
-<script src="snow.js?v=8"></script>
+<script src="snow.js?v=9"></script>
 </body>
 </html>
