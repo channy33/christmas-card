@@ -18,12 +18,12 @@
 <style>
   :root { --w: min(92vw, 430px); --h: calc(var(--w) * .88); --ink: #3b2a20; --paper: #fbf3e2; }
   /* 바닥의 아이들까지 한 화면에 들도록, 글이 읽기 좋은 범위(84vw) 안에서 카드를 줄인다 */
-  @supports (height: 100svh) { :root { --w: min(92vw, 430px, max(84vw, (100svh - 220px) / 1.76)); } }
+  @supports (height: 100svh) { :root { --w: min(92vw, 430px, max(84vw, (100svh - 246px) / 1.76)); } }
   * { box-sizing: border-box; }
   html { background: #a0302a; color-scheme: only light; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* 휴대폰의 다크 모드·글자 자동 확대가 카드를 바꾸지 않게 */
   body { position: relative; margin: 0; font-family: "Nanum Pen Script", "Gaegu", cursive; color: var(--ink); overflow-x: hidden; }
   @media (max-width: 480px) and (min-height: 600px) { body:not(.open) { overflow: hidden; } }   /* 덮인 카드는 한 화면에 다 보이니 밀리지 않게 */
-  main { min-height: 100vh; min-height: 100svh; display: grid; place-content: center; padding: 56px 0 162px; }
+  main { min-height: 100vh; min-height: 100svh; display: grid; place-content: center; padding: 56px 0 188px; }
 
   /* 위로 넘기는 카드: 위쪽 절반은 펼친 표지가 놓일 자리 */
   .card { position: relative; width: var(--w); padding-top: var(--h); perspective: 1500px; perspective-origin: 50% 45%;
@@ -60,16 +60,21 @@
   .greet { position: absolute; bottom: calc(100% - var(--h) + 30px); left: 0; width: 100%; margin: 0; text-align: center; font-size: 29px; line-height: 1.2; color: #fff3d6;
            white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; transition: opacity .5s .9s, visibility 0s .9s; }
   .open .greet { opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
-  /* 카드 아래 단추 둘. 덮였을 때와 펼쳤을 때 같은 자리, 같은 크기가 되도록 카드 폭을 반씩 나눈다 */
-  .foot { position: absolute; top: calc(100% + 20px); left: 0; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .inside, .cover { cursor: pointer; }   /* 카드를 누르면 열리고, 다시 누르면 덮인다 */
+  .foot { position: absolute; top: calc(100% + 14px); left: 0; width: 100%; display: grid; justify-items: center; gap: 14px; transition: opacity .3s, visibility .3s; }
+  .hint { margin: 0; font-size: 22px; line-height: 1; color: #f3d9b4; }
+  /* 화면 낭독기와 키보드를 위한 열기·접기 단추. 눈에는 보이지 않는다 */
+  .sr { position: absolute; top: 50%; left: 50%; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+  .card:has(.sr:focus-visible) .cover { outline: 3px solid #ffd98a; outline-offset: 4px; }
+  .open #open, body:not(.open) #fold { visibility: hidden; }
   .go { display: flex; align-items: center; justify-content: center; height: 50px; margin: 0; font: inherit; font-size: 25px; line-height: 1; color: #7d1f1b;
-        background: var(--paper); border: 0; border-radius: 3px; padding: 2px 0 0; cursor: pointer; white-space: nowrap; transition: opacity .3s, visibility .3s; }
+        background: var(--paper); border: 0; border-radius: 3px; padding: 2px 30px 0; cursor: pointer; white-space: nowrap; transition: opacity .3s, visibility .3s; }
   .go:focus-visible { outline: 3px solid #ffd98a; outline-offset: 3px; }
   a.go { text-decoration: none; }
-  .before { top: calc(var(--h) * 2 + 20px); }   /* 편지가 길어도 덮인 카드 바로 아래에 */
+  .before { top: calc(var(--h) * 2 + 14px); }   /* 편지가 길어도 덮인 카드 바로 아래에 */
   #share { background: #fee500; color: #191600; }
-  .open .before .go, body:not(.open) .after .go { opacity: 0; visibility: hidden; }
-  .open .after .go { transition-delay: 1.3s; }
+  .open .before, body:not(.open) .after { opacity: 0; visibility: hidden; }
+  .open .after { transition-delay: 1.3s; }
   .sound { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); right: 10px; font: inherit; font-size: 20px; line-height: 1; color: #fff3d6;
            background: rgba(110, 25, 20, .85); border: 0; border-radius: 3px; padding: 10px 13px 8px; cursor: pointer; }
   .sound:focus-visible { outline: 3px solid #ffd98a; outline-offset: 2px; }
@@ -93,12 +98,14 @@
       </div>
       <div class="face back"><canvas id="c2"></canvas><h1 class="merry" lang="en">Merry Christmas</h1></div>
     </div>
+    <button class="sr" id="open">카드 열기</button>
+    <button class="sr" id="fold" type="button">카드 접기</button>
     <div class="foot before">
-      <button class="go" id="open">카드 열기</button>
+      <p class="hint" id="hint"></p>
       <button class="go" id="share" type="button">카카오톡 공유하기</button>
     </div>
     <div class="foot after">
-      <button class="go" id="fold" type="button">카드 접기</button>
+      <p class="hint">카드를 다시 누르면 접혀요</p>
       <a class="go" id="make" href="links.html?v=9">나도 카드 보내기</a>
     </div>
   </form>
@@ -127,6 +134,7 @@
     $('greet').textContent = who ? who + '님이\n마음을 담은 편지를 보냈어요' : '마음을 담은 편지가 도착했어요';
     if (scene !== tag.scene) Art.scene($('c2'), scene = tag.scene);
     body.classList.toggle('named', !!name);
+    $('hint').textContent = name ? '카드를 누르면 열려요' : '이름을 적고 카드를 누르면 열려요';
     $('who').value = '';
   }
   /* 고요한 밤 거룩한 밤. 카드를 여는 손짓에 맞춰 시작하고(그래야 브라우저가 막지 않는다), 끈 사람에게는 다시 틀지 않는다 */
@@ -166,6 +174,7 @@
     else if (navigator.share) navigator.share({ text: (to ? to + '님, ' : '') + 'Merry Christmas! 카드가 도착했어요.', url }).catch(() => {});
     else location.href = 'links.html?v=9';
   });
+  document.querySelector('.inside').addEventListener('click', () => { if (!String(getSelection())) fold(); });   // 글을 골라 복사하는 중이면 그대로 둔다
   $('cover').addEventListener('click', e => {
     if (body.classList.contains('open')) fold();   // 그림을 눌러도 덮인다
     else if (e.target !== $('who')) open();
@@ -175,7 +184,7 @@
   Art.wrap(); Art.cover($('c1'));
 </script>
 <script src="kids.js"></script>
-<script src="snow.js?v=12"></script>
+<script src="snow.js?v=13"></script>
 <script defer src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js" integrity="sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj" crossorigin="anonymous"></script>
 <script defer src="kakao.js"></script>
 </body>

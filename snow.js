@@ -20,13 +20,13 @@
   const place = (max, box) => ({ max, box, h: [], cap: [] });
   const cardTop = place(17, () => { const r = rect(card); return { x: r.left, y: isOpen() ? r.top : r.top + r.width * .88, w: r.width, bottom: r.bottom }; });
   const under = (closed, open) => place(8, () => { const r = rect(document.getElementById(isOpen() ? open : closed)); return { x: r.left, y: r.top, w: r.width }; });
-  const left = under('open', 'fold'), right = under('share', 'make');
+  const button = under('share', 'make');
   let sink = isOpen() ? 1 : 0;   // 닫힌 카드에서는 눈밭이 화면 바닥에 보이고, 열면 페이지 끝으로 내려간다
   const ground = place(26, () => {
     const near = Math.min(document.documentElement.clientHeight + Math.max(0, scrollY), H);   // 지금 보이는 화면의 바닥
     return { x: 0, y: near + (H - near) * sink, w: W, floor: true };
   });
-  const places = [cardTop, left, right, ground];
+  const places = [cardTop, button, ground];
 
   function fit(p, w, floor) {
     const n = Math.round(w / STEP) + 1;
@@ -84,7 +84,7 @@
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
     size();
-    if (isOpen() !== wasOpen) { shake(cardTop); shake(left); shake(right); wasOpen = isOpen(); moving = 1.6; }
+    if (isOpen() !== wasOpen) { shake(cardTop); shake(button); wasOpen = isOpen(); moving = 1.6; }
     moving = Math.max(0, moving - dt);
     sink += ((isOpen() ? 1 : 0) - sink) * Math.min(1, dt * 3);
     for (const p of places) { const b = p.box(); Object.assign(p, b); fit(p, b.w, b.floor); }
@@ -106,7 +106,7 @@
       return true;
     });
     c.globalAlpha = 1;
-    if (!moving) { drift(cardTop); drift(left); drift(right); }
+    if (!moving) { drift(cardTop); drift(button); }
     story += dt;   // 표지에서부터 내내 눈사람을 만든다
     Kids.draw(c, story, W, level); c.fillStyle = SNOW;
     drift(ground);
