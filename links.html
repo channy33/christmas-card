@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>이름별 카드 링크</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 560px; padding: 24px 16px 60px; background: #fbf3e2; color: #3b2a20; font: 16px/1.55 "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; word-break: keep-all; }
+  h1 { font-size: 22px; margin: 0 0 6px; } p { margin: 0 0 14px; }
+  textarea { width: 100%; height: 150px; font: inherit; color: inherit; padding: 12px; border: 1px solid #a98a64; border-radius: 4px; background: #fffdf7; }
+  ul { list-style: none; margin: 20px 0 0; padding: 0; }
+  li { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid #e2d2b4; }
+  li a { flex: 1; min-width: 0; color: inherit; overflow-wrap: anywhere; }
+  button { font: inherit; border: 1px solid #a92823; border-radius: 4px; padding: 7px 13px; background: none; color: #a92823; cursor: pointer; white-space: nowrap; }
+  button.main { background: #a92823; color: #fff; }
+</style>
+</head>
+<body>
+<h1>이름별 카드 링크</h1>
+<p><label for="names">이름을 한 줄에 한 명씩 붙여 넣으세요. 명단은 이 기기에만 저장돼요.</label></p>
+<textarea id="names" placeholder="김민지&#10;이준호 집사님"></textarea>
+<ul id="list"></ul>
+<script src="names.js"></script>
+<script>
+  const box = document.getElementById('names'), list = document.getElementById('list');
+  const text = n => `${n}님, 메리 크리스마스! 카드가 도착했어요.`;
+  function button(label, cls, run) {
+    const b = document.createElement('button'); b.textContent = label; b.className = cls;
+    b.onclick = async () => { try { await run(b); } catch (e) { if (e.name !== 'AbortError') b.textContent = '실패했어요'; } };
+    return b;
+  }
+  function draw() {
+    try { localStorage.setItem('card-names', box.value); } catch {}
+    list.replaceChildren(...[...new Set(box.value.split(/[\n,]/).map(cleanName).filter(Boolean))].map(n => {
+      const url = new URL('./#' + nameToTag(n), location.href).href;
+      const li = document.createElement('li'), a = document.createElement('a');
+      a.href = url; a.target = '_blank'; a.textContent = 'TO. ' + n;
+      li.append(a, button('복사', '', async b => { await navigator.clipboard.writeText(text(n) + '\n' + url); b.textContent = '복사됨'; }));
+      if (navigator.share) li.append(button('보내기', 'main', async b => { await navigator.share({ text: text(n), url }); b.textContent = '보냄'; }));
+      return li;
+    }));
+  }
+  try { box.value = localStorage.getItem('card-names') || ''; } catch {}
+  box.addEventListener('input', draw); draw();
+</script>
+</body>
+</html>
