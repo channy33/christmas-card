@@ -41,7 +41,7 @@
           background: var(--paper); box-shadow: 0 14px 30px rgba(50, 5, 0, .4); }
   .back { transform: rotateX(180deg); box-shadow: 0 6px 20px rgba(50, 5, 0, .35); }
   canvas { display: block; width: 100%; height: 100%; }
-  .merry { position: absolute; top: 12%; width: 100%; margin: 0; text-align: center; color: #fff3d6; font-weight: 400; font-size: calc(var(--w) * .135); line-height: 1; }
+  .merry { position: absolute; top: 12%; width: 100%; margin: 0; text-align: center; color: #fff3d6; font-weight: 400; font-size: calc(var(--w) * .125); line-height: 1; }
 
   /* 리스 한가운데 받는 사람 */
   .label { position: absolute; left: 50%; top: 45%; width: 40%; transform: translate(-50%, -50%); text-align: center; line-height: 1.05; }
@@ -75,14 +75,14 @@
         <div class="label"><b>TO.</b><output id="name"></output>
           <input id="who" maxlength="20" enterkeyhint="go" placeholder="이름을 적어 주세요" aria-label="받는 사람 이름"></div>
       </div>
-      <div class="face back"><canvas id="c2"></canvas><h1 class="merry">메리 크리스마스</h1></div>
+      <div class="face back"><canvas id="c2"></canvas><h1 class="merry" lang="en">Merry Christmas</h1></div>
     </div>
     <button class="go">카드 열기</button>
-    <a class="go" href="links.html?v=5">나도 카드 보내기</a>
+    <a class="go" href="links.html?v=6">나도 카드 보내기</a>
   </form>
 </main>
 <script src="names.js?v=4"></script>
-<script src="art.js?v=4"></script>
+<script src="art.js?v=5"></script>
 <script>
   const FROM = '찬영 드림';   // 링크에 보내는 사람이 없을 때 편지 끝에 나온다
 

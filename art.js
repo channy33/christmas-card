@@ -144,7 +144,7 @@
   }
   // 흩뿌린 눈이나 별. 제목 자리는 비운다
   function dots(c, n, lo, hi, bottom, col) {
-    for (let i = 0; i < n; i++) { const q = r(lo, hi), x = r(66, 934), y = r(70, bottom); if (y > 95 && y < 225 && x > 190 && x < 810) continue; blob(c, x, y, q, q, col); }
+    for (let i = 0; i < n; i++) { const q = r(lo, hi), x = r(66, 934), y = r(70, bottom); if (y > 95 && y < 225 && x > 125 && x < 875) continue; blob(c, x, y, q, q, col); }
   }
   function glow(c, x, y, q, col) {
     const g = c.createRadialGradient(x, y, 0, x, y, q);

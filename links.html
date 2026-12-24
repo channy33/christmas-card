@@ -33,7 +33,7 @@
            box-shadow: 0 3px 10px rgba(80, 40, 10, .35); opacity: .55; transition: opacity .25s; overflow: hidden; }
   .slide[aria-current] { opacity: 1; }
   .slide canvas { display: block; width: 100%; height: 100%; }
-  .slide span { position: absolute; top: 12%; width: 100%; text-align: center; color: #fff3d6; font: 400 40px/1 "Nanum Pen Script", cursive; font-size: 13.5cqw; }
+  .slide span { position: absolute; top: 12%; width: 100%; text-align: center; color: #fff3d6; font: 400 40px/1 "Nanum Pen Script", cursive; font-size: 12.5cqw; }
   .turn { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 20px; }
   .turn output { text-align: center; }
   .turn button:disabled { opacity: .35; cursor: default; }
@@ -63,7 +63,7 @@
 <ul id="list"></ul>
 </main>
 <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js" integrity="sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj" crossorigin="anonymous"></script>
-<script src="art.js?v=4"></script>
+<script src="art.js?v=5"></script>
 <script src="names.js?v=4"></script>
 <script>
   const $ = id => document.getElementById(id), store = { sender: 'card-sender', names: 'card-names', letter: 'card-letter' };
@@ -117,7 +117,7 @@
   const slides = $('slides'), count = Art.sceneNames.length;
   Art.sceneNames.forEach((label, i) => {
     const d = document.createElement('div'), c = document.createElement('canvas'), s = document.createElement('span');
-    d.className = 'slide'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', label); s.textContent = '메리 크리스마스';
+    d.className = 'slide'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', label); s.textContent = 'Merry Christmas';
     d.append(c, s); d.onclick = () => go(i); slides.append(d); Art.scene(c, i);
   });
   const step = () => slides.children[1].offsetLeft - slides.children[0].offsetLeft;
