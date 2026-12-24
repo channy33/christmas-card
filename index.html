@@ -221,7 +221,7 @@
     box.remove(); $('viaLink').focus({ preventScroll: true });
     try { await navigator.clipboard.writeText(shared.url); done = true; } catch {}
     $('qrBox').hidden = true; $('linkBox').hidden = done; $('link').value = shared.url;   // 주소 칸은 복사가 막혔을 때만
-    if (done) { $('viaLink').textContent = '복사됐어요'; clearTimeout(copied); copied = setTimeout(resetLink, 2500); }
+    if (done) { $('viaLink').textContent = '복사됨'; clearTimeout(copied); copied = setTimeout(resetLink, 2500); }
   });
   let copied;
   const resetLink = () => { $('viaLink').textContent = '링크 복사'; };
