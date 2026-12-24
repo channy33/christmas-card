@@ -16,7 +16,7 @@
   const place = (max, box) => ({ max, box, h: [], cap: [] });
   const cardTop = place(17, () => { const r = card.getBoundingClientRect(); return { x: r.left, y: isOpen() ? r.top : r.top + r.width * .88, w: r.width, bottom: r.bottom }; });
   const button = place(8, () => { const r = card.querySelector(isOpen() ? 'a.go' : 'button.go').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width }; });
-  const ground = place(38, () => ({ x: 0, y: document.documentElement.scrollHeight - scrollY, w: W, floor: true }));
+  const ground = place(26, () => ({ x: 0, y: document.documentElement.scrollHeight - scrollY, w: W, floor: true }));
   const places = [cardTop, button, ground];
 
   function fit(p, w, floor) {
@@ -41,6 +41,12 @@
       if (v > 1.5 && i % 2 === 0) flakes.push({ x: p.x + i * STEP, y: p.y - v / 2, r: rnd(1.4, 3.4), vx: rnd(-70, 70), vy: rnd(-130, -10), s: rnd(45, 85), t: rnd(0, 6), once: true });
       p.h[i] = 0;
     });
+  }
+  let story = still ? Kids.DONE + 6 : 0;
+  function level(x) {   // 바닥 눈의 높이를 둘레와 고르게 해서, 걷는 아이가 덜컥거리지 않게 한다
+    const m = Math.round(x / STEP); let s = 0, n = 0;
+    for (let i = m - 5; i <= m + 5; i++) if (ground.h[i] !== undefined) { s += ground.h[i]; n++; }
+    return ground.y - (n ? s / n : ground.max * .3);
   }
   const flake = y => ({ x: rnd(-20, W + 20), y, r: rnd(1.3, 3.8), vx: 0, vy: 0, s: rnd(32, 78), t: rnd(0, 6), back: Math.random() < .5 });   // back: 카드 뒤로 지나가 바닥까지 가는 눈
 
@@ -88,7 +94,12 @@
       return true;
     });
     c.globalAlpha = 1;
-    for (const p of places) if (!moving || p === ground) drift(p);
+    if (!moving) { drift(cardTop); drift(button); }
+    if (ground.y - 90 < H) {
+      if (ground.y - 24 < H) story += dt;   // 바닥까지 내려와 보일 때만 이야기가 흐른다
+      Kids.draw(c, story, W, level); c.fillStyle = SNOW;
+    }
+    drift(ground);
     requestAnimationFrame(frame);
   }
   addEventListener('resize', size);
