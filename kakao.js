@@ -7,7 +7,7 @@ function sendKakao(to, from, url, photo) {   // photo: 내 사진을 넣은 카�
   const link = { mobileWebUrl: url, webUrl: url };
   Kakao.Share.sendDefault({
     objectType: 'feed',
-    content: { title: (to ? called(to) + ', ' : '') + 'Merry Christmas!', description: from, ...(photo ? { imageUrl: photo, imageWidth: 1380, imageHeight: 1020 } : { imageUrl: 'https://channy33.github.io/christmas-card/og.png', imageWidth: 1200, imageHeight: 630 }), link },
+    content: { title: (to ? called(to) + ', ' : '') + 'Merry Christmas!', description: senderIs(from) ? senderIs(from) + ' 소중한 편지를 보냈어요' : '소중한 편지가 도착했어요', ...(photo ? { imageUrl: photo, imageWidth: 1380, imageHeight: 1020 } : { imageUrl: 'https://channy33.github.io/christmas-card/og.png', imageWidth: 1200, imageHeight: 630 }), link },
     buttons: [{ title: '카드 열기', link }],
   });
 }

@@ -114,6 +114,11 @@ const pathToPhoto = p => p.includes('..') ? '' : PHOTO_HOST + (/\.\w+$/.test(p) 
 /* 꼬리표는 "v그림글귀-받는사람-보내는사람-직접쓴글". 그림과 미리 써 둔 글귀는 순서 번호 한 자리씩 (10부터는 a, b, c…).
    받는 사람을 비우면 0 (ANYONE 으로 보인다), 보내는 사람이 없으면 원래 카드.
    맨 앞의 v.. 가 없는 예전 링크도 계속 읽는다 (첫 그림, 첫 글). */
+// 보낸 사람을 부르는 말: '찬영 드림' → '찬영님이', '찬영이가' → '찬영이가'
+function senderIs(from) {
+  const who = from.replace(/\s*(드림|올림|보냄|씀)$/, '').replace(/님$/, '');
+  return who && (/이가$/.test(who) ? who : who + '님이');
+}
 function makeTag(to, from, letter = LETTER, scene = DEFAULT_SCENE, photo = '') {
   const p = presetOf(letter);
   return (photo && `p${photo}~`) + `v${scene}${(p < 0 ? DEFAULT_PRESET : p).toString(36)}-${nameToTag(to) || '0'}-${nameToTag(from)}` + (p < 0 ? '-' + letterToTag(letter) : '');
