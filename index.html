@@ -84,12 +84,12 @@
   #share2 { background: #f2c14e; color: #4a1512; }
   .open .before, body:not(.open) .after { opacity: 0; visibility: hidden; }
   .open .after { transition-delay: 1.3s; }
-  /* 오른쪽 위 아이콘: 공유(덮여 있을 때만. 펼치면 아래에 단추가 있다)와 음악 */
+  /* 오른쪽 위 아이콘: 공유(덮여 있을 때. 펼치면 아래에 단추가 있다), 저장(펼쳤을 때), 음악 */
   .tools { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); right: 10px; display: flex; gap: 8px; }
   .tools button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(80, 12, 8, .6); color: #fff3d6; cursor: pointer; }
-  .tools #share { display: flex; align-items: center; gap: 6px; width: auto; padding: 0 16px 0 12px; border-radius: 22px; font: inherit; font-size: 23px; line-height: 1; white-space: nowrap; }
-  #share span { padding-top: 3px; }
-  .open .tools #share { display: none; }
+  .tools #share, .tools #save { display: flex; align-items: center; gap: 6px; width: auto; padding: 0 16px 0 12px; border-radius: 22px; font: inherit; font-size: 23px; line-height: 1; white-space: nowrap; }
+  .tools span { padding-top: 3px; }
+  .open .tools #share, body:not(.open) .tools #save { display: none; }
   .sound .off, .sound.muted .on { display: none; }
   .sound.muted .off { display: inline; }
   .tools button:focus-visible { outline: 3px solid #ffd98a; outline-offset: 2px; }
@@ -98,6 +98,7 @@
 <body>
 <div class="tools">
 <button class="share" id="share" type="button"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14.5V3.5M8 7l4-4 4 4M7.5 10.5H5.5v10h13v-10h-2"/></svg><span>공유하기</span></button>
+<button id="save" type="button"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11M8 11l4 4 4-4M5 16.5v4h14v-4"/></svg><span>저장하기</span></button>
 <button class="sound" id="sound" type="button"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
 </div>
 <audio id="music" src="silent-night.mp3" loop preload="auto"></audio>
@@ -122,15 +123,16 @@
     </div>
     <div class="foot after">
       <p class="hint">카드를 다시 누르면 접혀요</p>
-      <a class="go" id="make" href="links.html?v=20">나도 카드 보내기</a>
+      <a class="go" id="make" href="links.html?v=21">나도 카드 보내기</a>
       <button class="go share" id="share2" type="button">친구에게 공유하기</button>
     </div>
   </form>
 </main>
 <script src="names.js?v=8"></script>
-<script src="art.js?v=6"></script>
+<script src="art.js?v=7"></script>
 <script src="qr.js"></script>
 <script src="share.js?v=3"></script>
+<script src="save.js"></script>
 <script>
   const FROM = '찬영 드림';   // 링크에 보내는 사람이 없을 때 편지 끝에 나온다
 
@@ -202,6 +204,7 @@
     const from = tag.from || FROM;
     openShare(tag.to, from, makeTag(tag.to, from, tag.letter, tag.scene, tag.photo && photoToPath(tag.photo)));
   });
+  $('save').addEventListener('click', () => openSave({ to: tag.to || ANYONE, letter: tag.letter, from: tag.from || FROM, scene: tag.scene, photo: $('back').classList.contains('photo') ? tag.photo : '' }));
   document.querySelector('.inside').addEventListener('click', () => { if (!String(getSelection())) fold(); });   // 글을 골라 복사하는 중이면 그대로 둔다
   $('cover').addEventListener('click', e => {
     if (body.classList.contains('open')) fold();   // 그림을 눌러도 덮인다

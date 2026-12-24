@@ -8,7 +8,7 @@
 
   function start(canvas, seed) {
     s = seed;
-    const k = Math.min(2, (canvas.clientWidth || 500) * (window.devicePixelRatio || 1) / W) || 1;
+    const k = +canvas.dataset.scale || Math.min(2, (canvas.clientWidth || 500) * (window.devicePixelRatio || 1) / W) || 1;
     canvas.width = W * k; canvas.height = H * k;
     const c = canvas.getContext('2d');
     c.scale(k, k); c.lineCap = c.lineJoin = 'round';
@@ -298,12 +298,16 @@
       for (const b of [[0, 0], [17, 3], [3, 17]]) berry(c, x + (6 + b[0]) * q, y + (6 + b[1]) * p, 11);
     }
   }
-  function wrap() { // 바탕 포장지 무늬
+  function tile() { // 바탕 포장지 무늬 한 조각
     const t = document.createElement('canvas'); t.width = t.height = 240; s = 9;
     const c = t.getContext('2d'); c.scale(2, 2); c.lineCap = 'round';
     const star = (x, y) => { for (let i = 0; i < 3; i++) { const a = i * 1.047 + .2; line(c, x - Math.cos(a) * 6, y - Math.sin(a) * 6, x + Math.cos(a) * 6, y + Math.sin(a) * 6, 1.4, 'rgba(255,232,205,.34)', 1); } };
     star(30, 30); star(90, 90); blob(c, 90, 30, 2, 2, 'rgba(255,232,205,.34)'); blob(c, 30, 90, 2, 2, 'rgba(255,232,205,.34)');
+    return t;
+  }
+  function wrap() {
+    const t = tile();
     document.documentElement.style.background = `#a0302a url(${t.toDataURL()}) 0 0 / 120px`;
   }
-  window.Art = { cover, scene, frame, wrap, sceneNames: SCENES.map(s => s[0]) };
+  window.Art = { cover, scene, frame, tile, wrap, sceneNames: SCENES.map(s => s[0]) };
 })();
