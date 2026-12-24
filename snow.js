@@ -10,7 +10,7 @@
 
   const card = document.getElementById('card'), isOpen = () => document.body.classList.contains('open');
   const rnd = (a, b) => a + Math.random() * (b - a);
-  let W = 0, H = 0, D = 0, view = 0, flakes = [], moving = 0, wasOpen = isOpen(), last = 0;
+  let W = 0, H = 0, D = 0, flakes = [], moving = 0, wasOpen = isOpen(), last = 0;
 
   // 눈이 쌓이는 자리: box()는 페이지 좌표 {x, y, w}
   const rect = el => {
@@ -23,7 +23,7 @@
   const left = under('open', 'fold'), right = under('share', 'make');
   let sink = isOpen() ? 1 : 0;   // 닫힌 카드에서는 눈밭이 화면 바닥에 보이고, 열면 페이지 끝으로 내려간다
   const ground = place(26, () => {
-    const near = Math.min(view, H);
+    const near = Math.min(document.documentElement.clientHeight, H);   // 열리는 순간의 화면 높이는 틀릴 수 있어 매번 잰다
     return { x: 0, y: near + (H - near) * sink, w: W, floor: true };
   });
   const places = [cardTop, left, right, ground];
@@ -62,7 +62,7 @@
   function size() {
     const d = Math.min(3, devicePixelRatio || 1), w = document.body.clientWidth, h = document.body.offsetHeight;
     if (w === W && h === H && d === D) return;
-    if (w !== W) { view = innerHeight; flakes = []; }   // 주소창이 접혀 높이만 바뀔 때는 눈밭을 옮기지 않는다
+    if (w !== W) flakes = [];
     W = w; H = h; D = d; cv.width = Math.round(W * d); cv.height = Math.round(H * d); c.setTransform(d, 0, 0, d, 0, 0);
     const n = Math.min(150, Math.round(W * H / 4200));
     while (flakes.length < n) flakes.push(flake(rnd(-H * .4, H)));
