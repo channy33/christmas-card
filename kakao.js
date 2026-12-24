@@ -2,7 +2,7 @@
 try { Kakao.init('2623c86007e535f630cffdf5978efb33'); } catch {}
 const kakao = !!(window.Kakao && Kakao.isInitialized());   // 공유할 수 있는지
 // 이름에는 '님'을 붙이고, 엄마·오빠·하나언니네 같은 호칭에는 붙이지 않는다
-const called = to => /(엄마|아빠|어머니|아버지|할머니|할아버지|오빠|언니|누나|이모|고모|삼촌|동생|여보|친구들?|가족|여러분|당신|네|님)$|(^|\s)(형|자기|딸|아들)$/.test(to) ? to : to + '님';
+const called = to => /(엄마|아빠|어머니|아버지|할머니|할아버지|오빠|언니|누나|이모|고모|삼촌|동생|여보|친구들?|분들|가족|여러분|당신|네|님)$|(^|\s)(형|자기|딸|아들)$/.test(to) ? to : to + '님';
 function sendKakao(to, from, url, photo) {   // photo: 내 사진을 넣은 카드면 미리보기도 그 사진으로
   const link = { mobileWebUrl: url, webUrl: url };
   Kakao.Share.sendDefault({
