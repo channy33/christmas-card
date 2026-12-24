@@ -24,6 +24,7 @@
   li a { flex: 1; min-width: 0; color: inherit; overflow-wrap: anywhere; }
   button { font: inherit; border: 1px solid #a92823; border-radius: 4px; padding: 7px 13px; background: none; color: #a92823; cursor: pointer; white-space: nowrap; }
   button.main { background: #a92823; color: #fff; }
+  button.kakao { background: #fee500; border-color: #fee500; color: #191600; }
   h2 { font: inherit; font-weight: 700; margin: 0 0 6px; }
   /* 그림 슬라이드: 옆 그림이 살짝 보여 넘길 수 있다는 걸 알린다 */
   .slides { display: flex; gap: 10px; margin: 0 -20px; padding: 4px 10% 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
@@ -61,12 +62,24 @@
 <p id="hint">보내는 사람을 적으면 여기에 카드가 나와요.</p>
 <ul id="list"></ul>
 </main>
+<script src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js" integrity="sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj" crossorigin="anonymous"></script>
 <script src="art.js?v=4"></script>
 <script src="names.js?v=4"></script>
 <script>
   const $ = id => document.getElementById(id), store = { sender: 'card-sender', names: 'card-names', letter: 'card-letter' };
   let scene = 0, own = '';   // 고른 그림, 직접 쓴 글(다른 글귀를 눌러 봐도 잃지 않게)
   const text = n => (n ? n + '님, ' : '') + '메리 크리스마스! 카드가 도착했어요.';
+  // 카카오톡 공유. 공개용 JavaScript 키이고, 카카오 개발자 포털에 등록한 주소(channy33.github.io)에서만 동작한다
+  try { Kakao.init('2623c86007e535f630cffdf5978efb33'); } catch {}
+  const kakao = !!(window.Kakao && Kakao.isInitialized());
+  function sendKakao(to, from, url) {
+    const link = { mobileWebUrl: url, webUrl: url };
+    Kakao.Share.sendDefault({
+      objectType: 'feed',
+      content: { title: (to ? to + '님, ' : '') + '크리스마스 카드가 도착했어요', description: from, imageUrl: 'https://channy33.github.io/christmas-card/og.png', imageWidth: 1200, imageHeight: 630, link },
+      buttons: [{ title: '카드 열기', link }],
+    });
+  }
   function button(label, cls, run) {
     const b = document.createElement('button'); b.textContent = label; b.className = cls;
     b.onclick = async () => { try { await run(b); } catch (e) { if (e.name !== 'AbortError') b.textContent = '실패했어요'; } };
@@ -77,7 +90,8 @@
     const li = document.createElement('li'), a = document.createElement('a');
     a.href = url; a.target = '_blank'; a.textContent = to ? 'TO. ' + to : '받는 사람이 이름을 적는 카드';
     li.append(a, button('복사', '', async b => { await navigator.clipboard.writeText(text(to) + '\n' + url); b.textContent = '복사됨'; }));
-    if (navigator.share) li.append(button('보내기', 'main', async b => { await navigator.share({ text: text(to), url }); b.textContent = '보냄'; }));
+    if (kakao) a.after(button('카카오톡', 'kakao', () => sendKakao(to, from, url)));
+    else if (navigator.share) li.append(button('보내기', 'main', async b => { await navigator.share({ text: text(to), url }); b.textContent = '보냄'; }));
     return li;
   }
   function draw() {
