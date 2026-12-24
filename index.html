@@ -87,13 +87,13 @@
 오늘 마음 가득 머물기를 기도할게요.
 따뜻한 성탄 보내시고,
 새해에도 기쁜 얼굴로 만나요.`;
-  const FROM = '';   // 예: '홍길동' (비워 두면 보이지 않음)
+  const FROM = '찬영 드림';   // 편지 끝에 그대로 나온다 (비워 두면 보이지 않음)
   /* ──────────────────────────────────────────── */
 
   const $ = id => document.getElementById(id), body = document.body;
   let name = '';
   $('letter').textContent = LETTER;
-  $('from').textContent = FROM && 'FROM. ' + FROM;
+  $('from').textContent = FROM;
 
   function setName(n) {
     name = n;
