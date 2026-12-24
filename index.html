@@ -47,6 +47,12 @@
   canvas { display: block; width: 100%; height: 100%; }
   .merry { position: absolute; top: 12%; width: 100%; margin: 0; text-align: center; color: #fff3d6; font-weight: 400; font-size: calc(var(--w) * .125); line-height: 1; }
 
+  /* 그림 대신 내 사진: 위는 사진, 아래 종이에 붉은 글씨 */
+  .shot { display: none; position: absolute; top: 4.5%; left: 4%; width: 92%; height: 77.3%; object-fit: cover; border-radius: 2px; background: #e9dcc0; }
+  .back.photo .shot { display: block; }
+  .back.photo canvas { visibility: hidden; }
+  .back.photo .merry { top: 84.5%; color: #a92823; font-size: calc(var(--w) * .1); }
+
   /* 리스 한가운데 받는 사람 */
   .label { position: absolute; left: 50%; top: 45%; width: 40%; transform: translate(-50%, -50%); text-align: center; line-height: 1.05; }
   .label b { display: block; font-weight: 400; font-size: calc(var(--w) * .095); color: #a92823; }
@@ -93,7 +99,7 @@
       <div class="face"><canvas id="c1"></canvas>
         <div class="label"><b>TO.</b><output id="name"></output></div>
       </div>
-      <div class="face back"><canvas id="c2"></canvas><h1 class="merry" lang="en">Merry Christmas</h1></div>
+      <div class="face back" id="back"><canvas id="c2"></canvas><img class="shot" id="shot" alt="보낸 사람이 넣은 사진"><h1 class="merry" lang="en">Merry Christmas</h1></div>
     </div>
     <button class="sr" id="open">카드 열기</button>
     <button class="sr" id="fold" type="button">카드 접기</button>
@@ -103,15 +109,15 @@
     </div>
     <div class="foot after">
       <p class="hint">카드를 다시 누르면 접혀요</p>
-      <a class="go" id="make" href="links.html?v=11">나도 카드 보내기</a>
+      <a class="go" id="make" href="links.html?v=12">나도 카드 보내기</a>
       <button class="go share" id="share2" type="button">친구에게 공유하기</button>
     </div>
   </form>
 </main>
-<script src="names.js?v=6"></script>
+<script src="names.js?v=7"></script>
 <script src="art.js?v=5"></script>
 <script src="qr.js"></script>
-<script src="share.js?v=2"></script>
+<script src="share.js?v=3"></script>
 <script>
   const FROM = '찬영 드림';   // 링크에 보내는 사람이 없을 때 편지 끝에 나온다
 
@@ -131,6 +137,8 @@
     // '찬영 드림' → '찬영님이', '김 목사님 올림' → '김 목사님이'
     const who = (tag.from || FROM).replace(/\s*(드림|올림|보냄|씀)$/, '').replace(/님$/, '');
     $('greet').textContent = who ? who + '님이\n마음을 담은 편지를 보냈어요' : '마음을 담은 편지가 도착했어요';
+    $('back').classList.toggle('photo', !!tag.photo);
+    if (tag.photo) $('shot').src = tag.photo; else $('shot').removeAttribute('src');
     if (scene !== tag.scene) Art.scene($('c2'), scene = tag.scene);
   }
   /* 고요한 밤 거룩한 밤. 카드를 여는 손짓에 맞춰 시작하고(그래야 브라우저가 막지 않는다), 끈 사람에게는 다시 틀지 않는다 */
@@ -163,13 +171,14 @@
   /* 친구에게 공유하기: 지금 보이는 카드를 카카오톡, QR, 링크로. 이름이 비었으면 받는 사람이 적는 카드 */
   for (const b of document.querySelectorAll('.share')) b.addEventListener('click', () => {
     const from = tag.from || FROM;
-    openShare(tag.to, from, makeTag(tag.to, from, tag.letter, tag.scene));
+    openShare(tag.to, from, makeTag(tag.to, from, tag.letter, tag.scene, tag.photo && photoToPath(tag.photo)));
   });
   document.querySelector('.inside').addEventListener('click', () => { if (!String(getSelection())) fold(); });   // 글을 골라 복사하는 중이면 그대로 둔다
   $('cover').addEventListener('click', e => {
     if (body.classList.contains('open')) fold();   // 그림을 눌러도 덮인다
     else open();
   });
+  $('shot').addEventListener('error', () => $('back').classList.remove('photo'));   // 보관 기간이 지난 사진이면 그림으로
   addEventListener('hashchange', fromLink);
   fromLink();
   Art.wrap(); Art.cover($('c1'));
@@ -177,6 +186,6 @@
 <script src="kids.js"></script>
 <script src="snow.js?v=14"></script>
 <script defer src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js" integrity="sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj" crossorigin="anonymous"></script>
-<script defer src="kakao.js?v=2"></script>
+<script defer src="kakao.js?v=3"></script>
 </body>
 </html>

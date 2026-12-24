@@ -102,14 +102,25 @@ function tagToLetter(t) {
   } catch { return ''; }
 }
 
+/* 내 사진을 넣은 카드는 꼬리표 앞에 "p경로~" 가 붙는다. 카카오 서버 주소에서 늘 같은 앞뒤는 빼고 담고,
+   읽을 때도 그 서버의 사진만 받아들인다 */
+const PHOTO_HOST = 'https://k.kakaocdn.net/dn/', PHOTO_FILE = '/kakaolink40_original.jpg';
+function photoToPath(url) {
+  const m = /^https?:\/\/k\.kakaocdn\.net\/dn\/([\w.\/-]+)$/.exec(url);
+  return m ? m[1].endsWith(PHOTO_FILE) ? m[1].slice(0, -PHOTO_FILE.length) : m[1] : '';
+}
+const pathToPhoto = p => p.includes('..') ? '' : PHOTO_HOST + (/\.\w+$/.test(p) ? p : p + PHOTO_FILE);
+
 /* 꼬리표는 "v그림글귀-받는사람-보내는사람-직접쓴글". 그림과 미리 써 둔 글귀는 순서 번호 한 자리씩 (10부터는 a, b, c…).
    받는 사람을 비우면 0 (ANYONE 으로 보인다), 보내는 사람이 없으면 원래 카드.
    맨 앞의 v.. 가 없는 예전 링크도 계속 읽는다 (첫 그림, 첫 글). */
-function makeTag(to, from, letter = LETTER, scene = DEFAULT_SCENE) {
+function makeTag(to, from, letter = LETTER, scene = DEFAULT_SCENE, photo = '') {
   const p = presetOf(letter);
-  return `v${scene}${(p < 0 ? DEFAULT_PRESET : p).toString(36)}-${nameToTag(to) || '0'}-${nameToTag(from)}` + (p < 0 ? '-' + letterToTag(letter) : '');
+  return (photo && `p${photo}~`) + `v${scene}${(p < 0 ? DEFAULT_PRESET : p).toString(36)}-${nameToTag(to) || '0'}-${nameToTag(from)}` + (p < 0 ? '-' + letterToTag(letter) : '');
 }
 function readTag(t) {
+  const shot = /^p([\w.\/-]+)~(.*)$/.exec(t);
+  if (shot) return { ...readTag(shot[2]), photo: pathToPhoto(shot[1]) };
   if (!t) return { to: '', from: '', scene: DEFAULT_SCENE, letter: LETTER };
   const v = /^v(\d)([\da-z])-/.exec(t) || ['', 0, 0];
   const [to, from = '', ...rest] = t.slice(v[0].length).split('-');

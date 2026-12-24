@@ -31,6 +31,12 @@
   .slide { flex: 0 0 100%; position: relative; aspect-ratio: 1000 / 880; scroll-snap-align: center; scroll-snap-stop: always; }
   .slide canvas { display: block; width: 100%; height: 100%; }
   .slide span { position: absolute; top: 12%; width: 100%; text-align: center; color: #fff3d6; font-size: calc(var(--w) * .125); line-height: 1; }
+  /* 내 사진 칸 */
+  .slide.photo { background: var(--paper); cursor: pointer; }
+  .slide.photo img, .slide.photo div { position: absolute; top: 4.5%; left: 4%; width: 92%; height: 77.3%; border-radius: 2px; object-fit: cover; }
+  .slide.photo div { display: grid; place-content: center; border: 2px dashed #c9ae86; color: #6d543c; font-size: 26px; }
+  .slide.photo span { top: 84.5%; color: #a92823; font-size: calc(var(--w) * .1); }
+  .own { display: block; margin: 8px auto 0; min-height: 44px; padding: 6px 18px 3px; border: 1px solid #c9ae86; border-radius: 3px; background: #fffaf0; color: #7d1f1b; }
   .turn { position: absolute; top: 50%; width: 46px; height: 46px; margin-top: -23px; padding: 0; border: 0; border-radius: 50%; background: rgba(251, 243, 226, .92); box-shadow: 0 2px 8px rgba(50, 5, 0, .35); }
   .turn svg { display: block; margin: auto; }
   .turn:disabled { visibility: hidden; }
@@ -86,6 +92,7 @@
       <button class="turn" id="next" type="button" aria-label="다음 그림"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#7d1f1b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m7 3 7 7-7 7"/></svg></button>
     </div>
     <p class="which" id="scene" role="status"></p>
+    <button class="own" id="own" type="button"></button>
     <div class="paper">
       <label class="to">TO. <input id="to" maxlength="20" placeholder="받는 사람" autocomplete="off" enterkeyhint="done"></label>
       <textarea id="letter" maxlength="200" aria-label="편지 글" placeholder="비워 두면 기본 글이 나가요"></textarea>
@@ -110,11 +117,12 @@
   <button class="send" id="send" type="button">친구에게 공유하기</button>
 </div></div>
 <script defer src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js" integrity="sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj" crossorigin="anonymous"></script>
-<script defer src="kakao.js?v=2"></script>
+<script defer src="kakao.js?v=3"></script>
 <script src="art.js?v=5"></script>
-<script src="names.js?v=6"></script>
+<script src="names.js?v=7"></script>
 <script src="qr.js"></script>
-<script src="share.js?v=2"></script>
+<script src="photo.js"></script>
+<script src="share.js?v=3"></script>
 <script>
   const $ = id => document.getElementById(id);
   const store = { sender: 'card-sender', to: 'card-to', letter: 'card-letter', names: 'card-names' };   // 적은 내용은 이 기기에만 남는다
@@ -124,14 +132,29 @@
     const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = run; return b;
   }
   const letter = () => cleanLetter($('letter').value) || LETTER;
-  const tagFor = to => makeTag(to, cleanName($('sender').value), letter(), scene);
+  const tagFor = (to, photo) => makeTag(to, cleanName($('sender').value), letter(), scene, photo);
 
+  function warn(text) { $('note').textContent = text; $('note').classList.add('warn'); $('note').scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   function ready() {   // 보내는 사람 없이 만들면 원래 카드의 이름으로 나가므로 먼저 적게 한다
     if (cleanName($('sender').value)) return true;
-    $('note').textContent = '보내는 사람 이름을 적어 주세요.'; $('note').classList.add('warn');
+    warn('보내는 사람 이름을 적어 주세요.');
     $('sender').focus(); return false;
   }
-  const share = to => { if (ready()) openShare(to, cleanName($('sender').value), tagFor(to)); };
+  const usesPhoto = () => at === order.length;
+  let busy = false;
+  async function make(to, run) {   // 내 사진이면 먼저 올리고 나서 run(꼬리표)
+    if (busy || !ready()) return;
+    if (!usesPhoto()) return run(tagFor(to));
+    if (!Photo.image) return warn('넣을 사진을 먼저 골라 주세요.');
+    let photo = Photo.path;
+    if (!photo) {
+      busy = true; $('send').textContent = '사진 올리는 중…';
+      try { photo = await Photo.upload(); } catch { warn('사진을 올리지 못했어요. 잠시 뒤 다시 눌러 주세요.'); }
+      busy = false; $('send').textContent = '친구에게 공유하기';
+    }
+    if (photo) run(tagFor(to, photo));
+  }
+  const share = to => make(to, tag => openShare(to, cleanName($('sender').value), tag));
 
   function draw() {
     for (const k in store) try { localStorage.setItem(store[k], k === 'letter' && letter() === LETTER ? '' : $(k).value); } catch {}
@@ -164,27 +187,38 @@
   group = Math.max(0, GROUPS.findIndex(g => g[1].includes(presetOf(letter()))));
   $('many').open = !!$('names').value.trim();
   $('send').onclick = () => share(cleanName($('to').value));
-  $('preview').onclick = () => { if (ready()) location.href = './#' + tagFor(cleanName($('to').value)); };
+  $('preview').onclick = () => make(cleanName($('to').value), tag => { location.href = './#' + tag; });
   for (const k of ['to', 'sender']) $(k).addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) $(k).blur(); });
 
-  const slides = $('slides'), order = [3, 2, 4, 0, 1], count = order.length;   // 보이는 순서 (번호는 art.js 의 SCENES)
+  const slides = $('slides'), order = [3, 2, 4, 0, 1], count = order.length + 1;   // 보이는 순서 (번호는 art.js 의 SCENES). 맨 끝은 내 사진
   let at = -1;
   order.forEach(n => {
     const d = document.createElement('div'), c = document.createElement('canvas'), s = document.createElement('span');
     d.className = 'slide'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', Art.sceneNames[n]); s.textContent = 'Merry Christmas'; s.lang = 'en';
     d.append(c, s); slides.append(d); Art.scene(c, n);
   });
+  const mine = document.createElement('div'); mine.className = 'slide photo'; slides.append(mine);
+  function drawPhoto() {
+    const pic = document.createElement(Photo.image ? 'img' : 'div'), s = document.createElement('span');
+    if (Photo.image) { pic.src = Photo.image; pic.alt = '내 사진'; } else pic.textContent = '눌러서 사진 고르기';
+    s.textContent = 'Merry Christmas'; s.lang = 'en'; mine.replaceChildren(pic, s);
+    $('own').textContent = Photo.image && usesPhoto() ? '사진 고치기' : '사진첩에서 사진 넣기';
+  }
+  mine.onclick = () => Photo.edit();
+  $('own').onclick = () => { if (Photo.image && !usesPhoto()) go(order.length); else Photo.edit(); };
+  Photo.onchange = () => { drawPhoto(); go(order.length); };
+  Photo.onerror = warn;
   const go = (i, behavior = 'smooth') => slides.scrollTo({ left: i * slides.clientWidth, behavior });
   function pick(i) {
-    at = i; scene = order[i];
-    $('scene').textContent = `${Art.sceneNames[scene]} (${i + 1}/${count})`;
+    at = i; scene = order[i] ?? DEFAULT_SCENE;
+    $('scene').textContent = `${usesPhoto() ? '내 사진' : Art.sceneNames[scene]} (${i + 1}/${count})`;
     $('prev').disabled = i === 0; $('next').disabled = i === count - 1;
-    try { localStorage.setItem('card-picture', scene); } catch {}
-    draw();
+    try { localStorage.setItem('card-picture', usesPhoto() ? 'photo' : scene); } catch {}
+    drawPhoto(); draw();
   }
   slides.addEventListener('scroll', () => { const i = Math.max(0, Math.min(count - 1, Math.round(slides.scrollLeft / slides.clientWidth))); if (i !== at) pick(i); }, { passive: true });
   $('prev').onclick = () => go(at - 1); $('next').onclick = () => go(at + 1);
-  let saved = -1; try { saved = order.indexOf(parseInt(localStorage.getItem('card-picture'))); } catch {}
+  let saved = -1; try { const p = localStorage.getItem('card-picture'); saved = p === 'photo' && Photo.image ? order.length : order.indexOf(parseInt(p)); } catch {}
   Art.wrap(); pick(Math.max(saved, 0)); go(at, 'instant');
   let wide = innerWidth;
   addEventListener('resize', () => { if (innerWidth !== wide) { wide = innerWidth; go(at, 'instant'); draw(); } });

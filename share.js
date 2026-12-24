@@ -32,14 +32,14 @@
   const sheet = $('sheet');
   let shared;   // 창을 연 때의 카드
   window.openShare = (to, from, tag) => {
-    shared = { to, from, url: new URL('./#' + tag, location.href.split(/[?#]/)[0]).href };
+    shared = { to, from, photo: readTag(tag).photo, url: new URL('./#' + tag, location.href.split(/[?#]/)[0]).href };
     $('whose').textContent = 'TO. ' + (to || ANYONE);
     $('viaKakao').hidden = !(typeof kakao !== 'undefined' && kakao);
     $('qrBox').hidden = $('linkBox').hidden = true; resetLink();
     sheet.showModal ? sheet.showModal() : sheet.setAttribute('open', '');
   };
   const closeSheet = () => sheet.close ? sheet.close() : sheet.removeAttribute('open');
-  $('viaKakao').addEventListener('click', () => { sendKakao(shared.to, shared.from, shared.url); closeSheet(); });
+  $('viaKakao').addEventListener('click', () => { sendKakao(shared.to, shared.from, shared.url, shared.photo); closeSheet(); });
   $('viaQR').addEventListener('click', () => { drawQR($('qr'), shared.url); $('linkBox').hidden = true; $('qrBox').hidden = false; });
   $('viaLink').addEventListener('click', async () => {   // 누르면 바로 복사. 앱 안 브라우저마다 되는 방법이 달라 둘 다 해 본다
     const box = document.createElement('textarea');
