@@ -20,13 +20,13 @@
   const place = (max, box) => ({ max, box, h: [], cap: [] });
   const cardTop = place(17, () => { const r = rect(card); return { x: r.left, y: isOpen() ? r.top : r.top + r.width * .88, w: r.width, bottom: r.bottom }; });
   const under = (closed, open) => place(8, () => { const r = rect(document.getElementById(isOpen() ? open : closed)); return { x: r.left, y: r.top, w: r.width }; });
-  const button = under('share', 'make');
+  const left = under('share', 'make'), right = under('share', 'share2');   // 덮였을 때는 단추가 하나라 right 를 쓰지 않는다
   let sink = isOpen() ? 1 : 0;   // 닫힌 카드에서는 눈밭이 화면 바닥에 보이고, 열면 페이지 끝으로 내려간다
   const ground = place(26, () => {
     const near = Math.min(document.documentElement.clientHeight + Math.max(0, scrollY), H);   // 지금 보이는 화면의 바닥
     return { x: 0, y: near + (H - near) * sink, w: W, floor: true };
   });
-  const places = [cardTop, button, ground];
+  const places = () => isOpen() ? [cardTop, left, right, ground] : [cardTop, left, ground];
 
   function fit(p, w, floor) {
     const n = Math.round(w / STEP) + 1;
@@ -81,13 +81,14 @@
     if (p !== ground) { c.fillStyle = 'rgba(120, 85, 55, .16)'; c.fillRect(p.x + 2, p.y + 1, p.w - 4, 1.5); c.fillStyle = SNOW; }   // 종이와 눈의 경계
   }
 
-  function frame(now) {
-    const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+  function frame(time) {
+    const dt = Math.min(.05, (time - last) / 1000 || 0); last = time;
     size();
-    if (isOpen() !== wasOpen) { shake(cardTop); shake(button); wasOpen = isOpen(); moving = 1.6; }
+    const now = places();
+    if (isOpen() !== wasOpen) { shake(cardTop); shake(left); shake(right); wasOpen = isOpen(); moving = 1.6; }
     moving = Math.max(0, moving - dt);
     sink += ((isOpen() ? 1 : 0) - sink) * Math.min(1, dt * 3);
-    for (const p of places) { const b = p.box(); Object.assign(p, b); fit(p, b.w, b.floor); }
+    for (const p of now) { const b = p.box(); Object.assign(p, b); fit(p, b.w, b.floor); }
     c.clearRect(0, 0, W + 2, H + 2); c.fillStyle = SNOW;
 
     flakes = flakes.filter(f => {
@@ -95,7 +96,7 @@
       f.t += dt; f.vx *= 1 - 1.4 * dt; f.vy += (f.s - f.vy) * Math.min(1, 2.2 * dt);
       f.x += (f.vx + Math.sin(f.t * 1.3) * 13) * dt; f.y += f.vy * dt;
       let landed = f.y > H + 12;
-      for (const p of places) {
+      for (const p of now) {
         if (landed || ((moving || f.back) && p !== ground) || f.x < p.x || f.x > p.x + p.w) continue;
         const top = p.y - (p.h[Math.round((f.x - p.x) / STEP)] || 0);
         if (y0 <= top + 2 && f.y >= top) { settle(p, f.x - p.x, f.r); landed = true; }
@@ -106,7 +107,7 @@
       return true;
     });
     c.globalAlpha = 1;
-    if (!moving) { drift(cardTop); drift(button); }
+    if (!moving) { drift(cardTop); drift(left); if (isOpen()) drift(right); }
     story += dt;   // 표지에서부터 내내 눈사람을 만든다
     Kids.draw(c, story, W, level); c.fillStyle = SNOW;
     drift(ground);
