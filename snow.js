@@ -16,7 +16,11 @@
   const place = (max, box) => ({ max, box, h: [], cap: [] });
   const cardTop = place(17, () => { const r = card.getBoundingClientRect(); return { x: r.left, y: isOpen() ? r.top : r.top + r.width * .88, w: r.width, bottom: r.bottom }; });
   const button = place(8, () => { const r = card.querySelector(isOpen() ? 'a.go' : 'button.go').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width }; });
-  const ground = place(26, () => ({ x: 0, y: document.documentElement.scrollHeight - scrollY, w: W, floor: true }));
+  let sink = isOpen() ? 1 : 0;   // 닫힌 카드에서는 눈밭이 화면 바닥에 보이고, 열면 페이지 끝으로 내려간다
+  const ground = place(26, () => {
+    const end = document.documentElement.scrollHeight - scrollY, near = Math.min(end, H);
+    return { x: 0, y: near + (end - near) * sink, w: W, floor: true };
+  });
   const places = [cardTop, button, ground];
 
   function fit(p, w, floor) {
@@ -42,7 +46,7 @@
       p.h[i] = 0;
     });
   }
-  let story = still ? Kids.DONE + 6 : 0;
+  let story = still ? Kids.DONE + 6 : 9.5;   // 9.5초: 처음부터 두 아이가 다 보이는 때
   function level(x) {   // 바닥 눈의 높이를 둘레와 고르게 해서, 걷는 아이가 덜컥거리지 않게 한다
     const m = Math.round(x / STEP); let s = 0, n = 0;
     for (let i = m - 5; i <= m + 5; i++) if (ground.h[i] !== undefined) { s += ground.h[i]; n++; }
@@ -75,6 +79,7 @@
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
     if (isOpen() !== wasOpen) { shake(cardTop); shake(button); wasOpen = isOpen(); moving = still ? 0 : 1.6; }
     moving = Math.max(0, moving - dt);
+    sink += ((isOpen() ? 1 : 0) - sink) * (still ? 1 : Math.min(1, dt * 3));
     for (const p of places) { const b = p.box(); Object.assign(p, b); fit(p, b.w, b.floor); }
     c.clearRect(0, 0, W, H); c.fillStyle = SNOW;
 
@@ -95,10 +100,8 @@
     });
     c.globalAlpha = 1;
     if (!moving) { drift(cardTop); drift(button); }
-    if (ground.y - 90 < H) {
-      if (ground.y - 24 < H) story += dt;   // 바닥까지 내려와 보일 때만 이야기가 흐른다
-      Kids.draw(c, story, W, level); c.fillStyle = SNOW;
-    }
+    story += still ? 0 : dt;   // 표지에서부터 내내 눈사람을 만든다
+    if (ground.y - 90 < H) { Kids.draw(c, story, W, level); c.fillStyle = SNOW; }
     drift(ground);
     requestAnimationFrame(frame);
   }
