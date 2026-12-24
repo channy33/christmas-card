@@ -1,0 +1,96 @@
+/* 내리는 눈. 카드 윗면·단추·페이지 바닥에 닿은 눈송이가 그 자리에 쌓이고, 카드를 여닫으면 털려 나간다.
+   카드 뒤로 내리므로 편지 글을 가리지 않는다. */
+(() => {
+  const STEP = 4, SNOW = '#fffaf0';
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;   // 움직임을 줄인 기기에는 쌓인 모습만
+  const cv = document.createElement('canvas'), c = cv.getContext('2d');
+  cv.setAttribute('aria-hidden', 'true');
+  cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none';
+  document.body.append(cv);
+
+  const card = document.getElementById('card'), isOpen = () => document.body.classList.contains('open');
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  let W = 0, H = 0, flakes = [], moving = 0, wasOpen = isOpen(), last = 0;
+
+  // 눈이 쌓이는 자리: box()는 화면 좌표 {x, y, w}
+  const place = (max, box) => ({ max, box, h: [], cap: [] });
+  const cardTop = place(17, () => { const r = card.getBoundingClientRect(); return { x: r.left, y: isOpen() ? r.top : r.top + r.width * .88, w: r.width, bottom: r.bottom }; });
+  const button = place(8, () => { const r = card.querySelector(isOpen() ? 'a.go' : 'button.go').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width }; });
+  const ground = place(38, () => ({ x: 0, y: document.documentElement.scrollHeight - scrollY, w: W, floor: true }));
+  const places = [cardTop, button, ground];
+
+  function fit(p, w, floor) {
+    const n = Math.round(w / STEP) + 1;
+    if (p.h.length === n) return;
+    const a = rnd(0, 6), b = rnd(0, 6);
+    p.cap = Array.from({ length: n }, (_, i) => {   // 높이가 들쭉날쭉하고, 모서리로 갈수록 낮아진다
+      const x = i * STEP, edge = floor ? 1 : Math.min(1, Math.sqrt(Math.min(x, w - x) / 22) || 0);
+      return p.max * edge * (.7 + .18 * Math.sin(x / 47 + a) + .12 * Math.sin(x / 19 + b));
+    });
+    p.h = p.cap.map(v => still ? v * .8 : 0);
+  }
+  function settle(p, x, r) {
+    const m = Math.round(x / STEP);
+    for (let k = -4; k <= 4; k++) {
+      const i = m + k;
+      if (p.h[i] !== undefined) p.h[i] = Math.min(p.cap[i], p.h[i] + r * .95 * Math.exp(-k * k / 5));
+    }
+  }
+  function shake(p) {   // 쌓인 눈을 털어 낸다
+    p.h.forEach((v, i) => {
+      if (v > 1.5 && i % 2 === 0) flakes.push({ x: p.x + i * STEP, y: p.y - v / 2, r: rnd(1.4, 3.4), vx: rnd(-70, 70), vy: rnd(-130, -10), s: rnd(45, 85), t: rnd(0, 6), once: true });
+      p.h[i] = 0;
+    });
+  }
+  const flake = y => ({ x: rnd(-20, W + 20), y, r: rnd(1.3, 3.8), vx: 0, vy: 0, s: rnd(32, 78), t: rnd(0, 6), back: Math.random() < .5 });   // back: 카드 뒤로 지나가 바닥까지 가는 눈
+
+  function size() {
+    const d = Math.min(2, devicePixelRatio || 1), w = innerWidth;
+    if (w !== W && !still) flakes = [];
+    W = w; H = innerHeight; cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0);
+    const n = still ? 0 : Math.min(150, Math.round(W * H / 4200));
+    while (flakes.length < n) flakes.push(flake(rnd(-H * .4, H)));
+  }
+  function drift(p) {
+    let any = false;
+    c.beginPath(); c.moveTo(p.x, p.y + 1.5);
+    for (let i = 0; i < p.h.length; i++) {
+      const v = (p.h[i] * 2 + (p.h[i - 1] ?? p.h[i]) + (p.h[i + 1] ?? p.h[i])) / 4;
+      if (v > .3) any = true;
+      c.lineTo(p.x + Math.min(i * STEP, p.w), p.y - v);
+    }
+    c.lineTo(p.x + p.w, p.y + 1.5); c.closePath();
+    if (!any) return;
+    c.fill();
+    if (p !== ground) { c.fillStyle = 'rgba(120, 85, 55, .16)'; c.fillRect(p.x + 2, p.y + 1, p.w - 4, 1.5); c.fillStyle = SNOW; }   // 종이와 눈의 경계
+  }
+
+  function frame(now) {
+    const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+    if (isOpen() !== wasOpen) { shake(cardTop); shake(button); wasOpen = isOpen(); moving = still ? 0 : 1.6; }
+    moving = Math.max(0, moving - dt);
+    for (const p of places) { const b = p.box(); Object.assign(p, b); fit(p, b.w, b.floor); }
+    c.clearRect(0, 0, W, H); c.fillStyle = SNOW;
+
+    flakes = flakes.filter(f => {
+      const y0 = f.y;
+      f.t += dt; f.vx *= 1 - 1.4 * dt; f.vy += (f.s - f.vy) * Math.min(1, 2.2 * dt);
+      f.x += (f.vx + Math.sin(f.t * 1.3) * 13) * dt; f.y += f.vy * dt;
+      let landed = f.y > H + 12;
+      for (const p of places) {
+        if (landed || ((moving || f.back) && p !== ground) || f.x < p.x || f.x > p.x + p.w) continue;
+        const top = p.y - (p.h[Math.round((f.x - p.x) / STEP)] || 0);
+        if (y0 <= top + 2 && f.y >= top) { settle(p, f.x - p.x, f.r); landed = true; }
+      }
+      if (landed) { if (f.once) return false; Object.assign(f, flake(rnd(-40, -5))); return true; }
+      const behind = !moving && f.x > cardTop.x && f.x < cardTop.x + cardTop.w && f.y > cardTop.y && f.y < cardTop.bottom;
+      if (!behind) { c.globalAlpha = .45 + f.r * .14; c.beginPath(); c.arc(f.x, f.y, f.r, 0, 6.283); c.fill(); }
+      return true;
+    });
+    c.globalAlpha = 1;
+    for (const p of places) if (!moving || p === ground) drift(p);
+    requestAnimationFrame(frame);
+  }
+  addEventListener('resize', size);
+  size(); requestAnimationFrame(frame);
+})();

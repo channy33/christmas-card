@@ -18,8 +18,8 @@
   :root { --w: min(92vw, 430px); --h: calc(var(--w) * .88); --ink: #3b2a20; --paper: #fbf3e2; }
   * { box-sizing: border-box; }
   html { background: #a0302a; }
-  body { margin: 0; font-family: "Nanum Pen Script", "Gaegu", cursive; color: var(--ink); overflow-x: hidden; }
-  main { min-height: 100vh; min-height: 100svh; display: grid; place-content: center; padding: 16px 0 84px; }
+  body { position: relative; margin: 0; font-family: "Nanum Pen Script", "Gaegu", cursive; color: var(--ink); overflow-x: hidden; }
+  main { min-height: 100vh; min-height: 100svh; display: grid; place-content: center; padding: 58px 0 112px; }
 
   /* 위로 넘기는 카드: 위쪽 절반은 펼친 표지가 놓일 자리 */
   .card { position: relative; width: var(--w); padding-top: var(--h); perspective: 1500px; perspective-origin: 50% 45%;
@@ -59,20 +59,18 @@
   a.go { text-decoration: none; }
   .open button.go, body:not(.open) a.go { opacity: 0; visibility: hidden; }
   .open a.go { transition-delay: 1.3s; }
-  .inside { position: relative; }
-  .to { padding-right: 82px; }
-  .sound { position: absolute; top: 14px; right: 16px; font: inherit; font-size: 20px; line-height: 1; color: #6d543c;
-           background: none; border: 1px solid #c9ae86; border-radius: 3px; padding: 9px 11px 7px; cursor: pointer; }
-  .sound:focus-visible { outline: 3px solid #e0a13c; outline-offset: 2px; }
+  .sound { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); right: 10px; font: inherit; font-size: 20px; line-height: 1; color: #fff3d6;
+           background: rgba(110, 25, 20, .85); border: 0; border-radius: 3px; padding: 10px 13px 8px; cursor: pointer; }
+  .sound:focus-visible { outline: 3px solid #ffd98a; outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { .card, .cover, .inside { transition-duration: .01s; transition-delay: 0s; } }
 </style>
 </head>
 <body>
+<button class="sound" id="sound" type="button" hidden></button>
 <audio id="music" src="silent-night.mp3" loop preload="auto"></audio>
 <main>
   <form class="card" id="card" autocomplete="off">
     <section class="inside" aria-label="카드 속 편지">
-      <button class="sound" id="sound" type="button" hidden></button>
       <p class="to">TO. <span id="to"></span></p>
       <p class="letter" id="letter"></p>
       <p class="from" id="from"></p>
@@ -144,5 +142,6 @@
   fromLink();
   Art.wrap(); Art.cover($('c1'));
 </script>
+<script src="snow.js"></script>
 </body>
 </html>
